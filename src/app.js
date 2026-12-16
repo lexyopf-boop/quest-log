@@ -1,5 +1,5 @@
 import {initializeApp} from 'firebase/app';
-import {initializeAppCheck,ReCaptchaV3Provider} from 'firebase/app-check';
+import {initializeAppCheck,ReCaptchaV3Provider,ReCaptchaEnterpriseProvider} from 'firebase/app-check';
 import {getAI,getGenerativeModel,GoogleAIBackend,Schema} from 'firebase/ai';
 import {deleteUser,getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithRedirect,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendPasswordResetEmail,signOut,connectAuthEmulator} from 'firebase/auth';
 import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,connectFirestoreEmulator,collection,doc,setDoc,deleteDoc,onSnapshot,query,where,orderBy,limit,addDoc,updateDoc,arrayUnion,arrayRemove,getDoc,getDocs,documentId} from 'firebase/firestore';
@@ -109,7 +109,7 @@ const CFG=window.FIREBASE_CONFIG,EMU=/^(localhost|127\.0\.0\.1)$/.test(location.
 let fb=null,auth=null,db=null,me=null,live=false,unsubs=[];
 if(CFG&&CFG.apiKey){
  fb=initializeApp(CFG);
- if(window.RECAPTCHA_SITE_KEY&&!EMU)try{initializeAppCheck(fb,{provider:new ReCaptchaV3Provider(window.RECAPTCHA_SITE_KEY),isTokenAutoRefreshEnabled:true})}catch(e){}
+ if(window.RECAPTCHA_SITE_KEY&&!EMU)try{initializeAppCheck(fb,{provider:window.RECAPTCHA_V3?new ReCaptchaV3Provider(window.RECAPTCHA_SITE_KEY):new ReCaptchaEnterpriseProvider(window.RECAPTCHA_SITE_KEY),isTokenAutoRefreshEnabled:true})}catch(e){}
  auth=getAuth(fb);
  db=initializeFirestore(fb,EMU?{}:{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
  if(EMU){connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true});connectFirestoreEmulator(db,'127.0.0.1',8080)}
@@ -364,7 +364,7 @@ $('sdel').onclick=async e=>{const b=e.currentTarget;if(!me||!confirm2(b,'delacct
   await deleteUser(auth.currentUser);
   try{localStorage.removeItem(K)}catch(err){}toast('Your account and data were deleted');setTimeout(()=>location.reload(),1500)}
  catch(err){b.disabled=false;b.textContent='Delete my account';toast(err.code=='auth/requires-recent-login'?'For safety, sign out and back in, then try again.':'Couldn\'t finish deleting. Try again.')}};
-$('sver').textContent='Version 1.7 · '+(standalone?'installed app':'web');
+$('sver').textContent='Version 1.8 · '+(standalone?'installed app':'web');
 // install page
 document.body.classList.toggle('inapp',standalone);
 const ua=navigator.userAgent,os=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)?'ios':/Android/.test(ua)?'android':'pc';

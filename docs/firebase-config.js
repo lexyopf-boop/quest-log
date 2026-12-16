@@ -11,5 +11,6 @@ window.FIREBASE_CONFIG = {
 // AI model used to check proof photos.
 window.QUEST_AI_MODEL = "gemini-3.5-flash-lite";
 
-// App Check (reCAPTCHA v3) site key. Public and safe to publish. Paste it between the quotes.
+// App Check site key (Fraud Defense / reCAPTCHA Enterprise). Public and safe to publish.
+// If App Check is registered with classic reCAPTCHA v3 instead, also set: window.RECAPTCHA_V3 = true;
 window.RECAPTCHA_SITE_KEY = "6LcVHEkuAAAAADpUCzDVBMJnuzCgpKnjOGB23w-L";

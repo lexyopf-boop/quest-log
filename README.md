@@ -29,13 +29,19 @@ It's an installable web app (PWA). It works offline, and once it's online you ca
 - **iPhone (Safari):** open the link, then tap **Share > Add to Home Screen**.
 
 ## Features
-- **Today:** quests with difficulty, photo proof, streaks with a 50% bonus, and Undo.
-- **Focus:** a timer that earns 1 point per minute.
-- **Shop:** your own rewards, a streak saver, and colour themes. Spending never lowers your level.
-- **Groups:** public or invite-only groups with a feed (proofs are shared automatically, which you can turn off in your profile), posts, cheers, a weekly leaderboard and a member list.
-- **Profile:** banner, picture, name, bio, stats and badges.
-- **Progress, Proof wall, Badges.**
-- Works signed out (saved on the device). Signing in syncs everything and uploads your progress from that device.
+- **Today:** quests with difficulty and flexible schedules (every day, specific days, or N times a week). Tap a quest's name to edit it.
+- **Photo proof:** an AI check (Gemini through Firebase AI Logic) confirms the photo really shows the habit. Reused or old photos are blocked. Proofs stay private; on a stuck proof you can choose **Ask group** to get a groupmate's "Looks legit".
+- **Focus:** a timer that earns 1 point per minute, with a chime and vibration.
+- **Shop:** your own rewards, a streak saver and colour themes. Spending never lowers your level.
+- **Groups:** feed with text and photo posts (photos are AI-checked to be safe for everyone), cheers, reports, **challenges** (together or everyone), a **group streak**, a weekly leaderboard and members.
+- **Progress:** stats, charts and a **calendar history**. Also a Proof wall and Badges.
+- **Profile, Settings** (language, appearance, reminders, backups, account deletion), **first-time walkthrough**, **Czech and English**.
+- **Admin & moderation:** see reports, delete posts, ban and unban users.
+
+## Becoming an admin
+1. In the app, open **Settings → Account** and copy **Your user ID**.
+2. In the Firebase console, open **Firestore Database → Data**, click **Start collection**, name it `admins`, set the **Document ID** to your user ID, and save it with no fields (or any field).
+3. Reopen Settings: an **Open admin & moderation** link appears.
 
 ## Developing
 ```bash

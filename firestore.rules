@@ -3,6 +3,17 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function signedIn() { return request.auth != null; }
     function isMe(uid) { return signedIn() && request.auth.uid == uid; }
+    // Admins: add a document with your user ID to the "admins" collection in the Firebase console.
+    function isAdmin() { return signedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)); }
+    function notBanned() { return signedIn() && !exists(/databases/$(database)/documents/bans/$(request.auth.uid)); }
+
+    match /admins/{uid} {
+      allow read: if isMe(uid);
+    }
+    match /bans/{uid} {
+      allow read: if isMe(uid) || isAdmin();
+      allow write: if isAdmin();
+    }
 
     // Private data: quests, log, rewards, profile settings. Only the owner.
     match /users/{uid}/{col}/{id} {
@@ -20,6 +31,7 @@ service cloud.firestore {
     match /reports/{rid} {
       allow create: if signedIn() && request.resource.data.by == request.auth.uid
         && request.resource.data.text is string && request.resource.data.text.size() <= 300;
+      allow read, delete: if isAdmin();
     }
 
     match /groups/{gid} {
@@ -27,7 +39,7 @@ service cloud.firestore {
       function me() { return [request.auth.uid].toSet(); }
       allow get: if signedIn();
       allow list: if signedIn() && (g().private == false || request.auth.uid in g().members);
-      allow create: if signedIn()
+      allow create: if notBanned()
         && request.resource.data.owner == request.auth.uid
         && request.resource.data.members == [request.auth.uid]
         && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 40
@@ -38,16 +50,16 @@ service cloud.firestore {
         || (request.resource.data.diff(g()).affectedKeys().hasOnly(['members'])
             && request.auth.uid != g().owner
             && request.resource.data.members.size() <= 500
-            && (request.resource.data.members.toSet() == g().members.toSet().union(me())
+            && ((notBanned() && request.resource.data.members.toSet() == g().members.toSet().union(me()))
                 || request.resource.data.members.toSet() == g().members.toSet().difference(me())))
       );
-      allow delete: if signedIn() && g().owner == request.auth.uid;
+      allow delete: if signedIn() && (g().owner == request.auth.uid || isAdmin());
 
       match /posts/{pid} {
         function grp() { return get(/databases/$(database)/documents/groups/$(gid)).data; }
         function member() { return signedIn() && request.auth.uid in grp().members; }
-        allow read: if member();
-        allow create: if member()
+        allow read: if member() || isAdmin();
+        allow create: if member() && notBanned()
           && request.resource.data.uid == request.auth.uid
           && request.resource.data.type in ['msg', 'proof']
           && request.resource.data.text is string && request.resource.data.text.size() <= 500
@@ -63,7 +75,24 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ok'])
           && (request.resource.data.ok.toSet() == resource.data.get('ok', []).toSet().union([request.auth.uid].toSet())
               || request.resource.data.ok.toSet() == resource.data.get('ok', []).toSet().difference([request.auth.uid].toSet()));
-        allow delete: if signedIn() && (resource.data.uid == request.auth.uid || grp().owner == request.auth.uid);
+        allow delete: if signedIn() && (resource.data.uid == request.auth.uid || grp().owner == request.auth.uid || isAdmin());
+      }
+
+      // Group challenges: members create them; each member may only update their own progress count.
+      match /challenges/{cid} {
+        function grp() { return get(/databases/$(database)/documents/groups/$(gid)).data; }
+        function member() { return signedIn() && request.auth.uid in grp().members; }
+        allow read: if member() || isAdmin();
+        allow create: if member() && notBanned()
+          && request.resource.data.by == request.auth.uid
+          && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 60
+          && request.resource.data.kind in ['total', 'each']
+          && request.resource.data.target is int && request.resource.data.target > 0 && request.resource.data.target <= 500
+          && request.resource.data.progress == {};
+        allow update: if member()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['progress'])
+          && request.resource.data.progress.diff(resource.data.progress).affectedKeys().hasOnly([request.auth.uid]);
+        allow delete: if signedIn() && (resource.data.by == request.auth.uid || grp().owner == request.auth.uid || isAdmin());
       }
     }
   }

@@ -18,7 +18,7 @@ svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke
 .top .w{display:flex;align-items:center;gap:16px;min-height:64px}
 .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;margin-right:auto}
 .logo span{width:34px;height:34px;border-radius:10px;background:var(--coral);display:grid;place-items:center}
-.chip{font-size:13px;background:rgba(255,255,255,.16);padding:6px 12px;border-radius:99px;white-space:nowrap}
+.chip{max-width:42vw;overflow:hidden;text-overflow:ellipsis;font-size:13px;background:rgba(255,255,255,.16);padding:6px 12px;border-radius:99px;white-space:nowrap}
 nav.tabs{display:flex;gap:4px}
 nav a{display:flex;align-items:center;gap:8px;color:inherit;text-decoration:none;font-weight:500;padding:10px 14px;border-radius:12px;min-height:44px}
 nav.tabs a{color:rgba(255,255,255,.8)}nav.tabs a.on{background:rgba(255,255,255,.18);color:#fff}
@@ -177,6 +177,29 @@ nav a[data-v=install]{color:var(--coral)!important;font-weight:700}nav.tabs a[da
 .vdlg{max-width:min(92vw,420px)}.vdlg img{width:100%;max-height:260px;object-fit:cover;display:block}.vdx{padding:18px 20px;display:grid!important;gap:6px}.vdx p{margin:0 0 8px}
 .cheer.ok.on{background:color-mix(in srgb,var(--ok) 22%,transparent);color:var(--ok)}
 @media(max-width:600px){.q{flex-wrap:wrap}.q .t{flex:1 1 calc(100% - 80px)}.q>button{flex:0 0 auto}.q>button:not(.ghost){flex:1 1 auto}}
+.sch{font-size:12px;color:var(--mut)}
+.hname{all:unset;cursor:pointer;font-weight:500}.hname:hover{text-decoration:underline}.hname:focus-visible{outline:3px solid var(--coral)}
+details.rest{margin-top:10px;border-top:1px solid var(--line);padding-top:10px}details.rest summary{cursor:pointer;color:var(--mut);font-size:14px;min-height:36px;display:flex;align-items:center}
+.q.off{opacity:.6}
+.dchips{display:flex;flex-wrap:wrap;gap:6px}.dchip input{position:absolute;opacity:0;width:1px;height:1px}.dchip span{display:inline-grid;place-items:center;min-width:44px;height:38px;padding:0 8px;border-radius:10px;background:var(--soft);color:var(--mut);font-size:14px;cursor:pointer}
+.dchip input:checked+span{background:var(--blue);color:#fff}.dchip input:focus-visible+span{outline:3px solid var(--coral)}
+.calcard{margin-top:20px}.calcard .cal,.calcard .cald{max-width:520px}.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;text-align:center}
+.cal b{font-size:12px;color:var(--mut);font-weight:500}.cal button{aspect-ratio:1;min-height:0;padding:0;border-radius:10px;background:var(--soft);color:var(--ink);font-weight:500;font-size:14px}
+.cal .l1{background:color-mix(in srgb,var(--blue) 25%,var(--soft))}.cal .l2{background:color-mix(in srgb,var(--blue) 50%,var(--soft));color:#fff}.cal .l3{background:color-mix(in srgb,var(--blue) 75%,var(--soft));color:#fff}.cal .l4{background:var(--blue);color:#fff}
+.cal .miss{box-shadow:inset 0 0 0 2px var(--coral)}.cal .fut{opacity:.35}.cal .td{outline:2px solid var(--coral);outline-offset:1px}.cal .sel{outline:3px solid var(--ink)}
+.cald{margin-top:14px;display:grid;gap:6px;font-size:15px}.cdrow{display:flex;gap:10px;color:var(--mut)}.cdrow.ok{color:var(--ink)}.cdrow span{width:1em;color:var(--blue);font-weight:700}
+.gprev{position:relative;width:fit-content}.gprev img{max-height:180px;border-radius:12px;display:block}.gprev button{position:absolute;top:4px;right:4px;background:rgba(0,0,0,.55);color:#fff;min-height:36px}
+.onb{position:fixed;inset:0;z-index:20;background:var(--blue);color:#fff;display:grid;place-items:center;padding:calc(20px + env(safe-area-inset-top)) 18px calc(20px + env(safe-area-inset-bottom));overflow-y:auto}
+.onbx{width:min(100%,460px);display:grid;gap:22px}.onbs h2{color:#fff;font-size:clamp(30px,8vw,40px);margin:14px 0 10px}.onbs p{font-size:17px;opacity:.92;margin:0}
+.onbs .art{width:96px;height:96px;border-radius:26px;background:rgba(255,255,255,.14);display:grid;place-items:center}.onbs .art svg{width:52px;height:52px;stroke-width:1.8}
+.onb button.ghost{color:#fff}.onb #onbnext{background:var(--coral);min-width:140px}
+.dots{display:flex;gap:8px}.dots i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.35)}.dots i.on{background:#fff;width:24px;border-radius:9px}
+.picks{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}.picks label input{position:absolute;opacity:0;width:1px;height:1px}
+.picks span{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;background:rgba(255,255,255,.14);cursor:pointer}.picks input:checked+span{background:#fff;color:var(--blue);font-weight:700}
+.picks input:focus-visible+span{outline:3px solid var(--coral)}
+.gstreak{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:8px;font-size:14px}.gstreak .fl{font-weight:700}.gstreak svg{width:18px;height:18px}
+.ch .big{font-size:28px;font-weight:800;margin:4px 0 8px}.ch.won{border-color:var(--ok);box-shadow:inset 0 0 0 2px var(--ok)}
+.abtn{display:block;padding:12px 0;font-weight:700;color:var(--blue)}.rep1 p{margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}.bannote{border-left:5px solid var(--coral);margin-bottom:16px}
 .toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:var(--ink);color:var(--bg);font-weight:700;padding:12px 20px;border-radius:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9}
 .toast.on{opacity:1}
 .note{color:var(--mut);font-size:13px;margin:14px 0 0}
@@ -201,6 +224,8 @@ nav a[data-v=install]{color:var(--coral)!important;font-weight:700}nav.tabs a[da
 <div style="display:grid;gap:20px;align-content:start">
 <div class="card"><h3 style="margin-bottom:12px">New quest</h3>
 <form id="add"><label>Habit<input id="nm" placeholder="e.g. Drink 2 litres of water" required maxlength="60"></label>
+<label>Schedule<select id="asc"><option value="daily">Every day</option><option value="days">Specific days</option><option value="weekly">A few times a week</option></select></label>
+<div class="dchips" id="adw" hidden></div><select id="awn" hidden aria-label="Times per week"><option value="1">1× a week</option><option value="2">2× a week</option><option value="3" selected>3× a week</option><option value="4">4× a week</option><option value="5">5× a week</option><option value="6">6× a week</option></select>
 <label>Difficulty<select id="pv"><option value="10">Easy · 10 points</option><option value="25" selected>Medium · 25 points</option><option value="50">Hard · 50 points</option></select></label>
 <button>Add quest</button></form></div>
 <div class="card"><h3 style="margin-bottom:8px">How it works</h3><p class="mut" style="margin:0">Finish a habit, then take a fresh photo of it. An AI checker makes sure the photo really shows the habit (no drawings or screenshots), then you earn its points. If it's unsure, a groupmate can verify it. Do it 3 days in a row for a 50% bonus, and earn 200 points to level up. The starter quests are examples.</p></div>
@@ -218,7 +243,9 @@ nav a[data-v=install]{color:var(--coral)!important;font-weight:700}nav.tabs a[da
 <div class="view" id="v-progress">
 <div class="stats" id="stats"></div>
 <div class="grid"><div class="card"><div class="hd"><h3>Points, last 7 days</h3><span class="mut" id="wk"></span></div><div class="week" id="week"></div></div>
-<div class="card"><h3 style="margin-bottom:10px">Completion, last 30 days</h3><div id="hbars"></div></div></div></div>
+<div class="card"><h3 style="margin-bottom:10px">Completion, last 30 days</h3><div id="hbars"></div></div></div>
+<div class="card calcard"><div class="hd"><div class="row" style="align-items:center"><button class="ghost" id="calp" aria-label="Previous month">‹</button><h3 id="calt" style="min-width:10ch;text-align:center"></h3><button class="ghost" id="caln" aria-label="Next month">›</button></div><select id="calh" style="width:auto" aria-label="Quest"></select></div>
+<div class="cal" id="cal"></div><div class="cald" id="cald"></div></div></div>
 <div class="view" id="v-shop">
 <div class="grid"><div class="card"><span class="mut">Your balance</span><div class="bal"><b id="bal">0</b><span class="mut" id="earned"></span></div><p class="mut" style="margin:8px 0 0">Spending points never lowers your level. Your level counts everything you've ever earned.</p></div>
 <div class="card"><h3 style="margin-bottom:12px">Add a reward</h3><form id="radd"><div class="row"><input id="rn" placeholder="e.g. 1 hour of gaming" required maxlength="50" style="flex:2 1 160px" aria-label="Reward"><input id="rc" type="number" min="10" max="100000" step="10" value="200" required style="flex:1 1 90px" aria-label="Cost in points"></div><button>Add reward</button></form></div></div>
@@ -229,8 +256,8 @@ nav a[data-v=install]{color:var(--coral)!important;font-weight:700}nav.tabs a[da
 </div>
 <div class="view" id="v-profile">
 <div class="pban" id="pban"></div>
-<div class="phead"><div class="pav" id="pav"></div><div class="t"><h2 id="pname"></h2><span class="mut" id="psub"></span></div><button class="alt" id="pedit">Edit profile</button></div>
-<p class="bio" id="pbio"></p>
+<div class="phead"><div class="pav" id="pav"></div><div class="t"><h2 id="pname" translate="no"></h2><span class="mut" id="psub"></span></div><button class="alt" id="pedit">Edit profile</button></div>
+<p class="bio" id="pbio" translate="no"></p>
 <form class="card" id="pform" hidden style="margin-top:20px">
 <h3>Edit profile</h3>
 <label>Name<input id="fn" maxlength="40" placeholder="Your name"></label>
@@ -245,6 +272,7 @@ nav a[data-v=install]{color:var(--coral)!important;font-weight:700}nav.tabs a[da
 <div class="view" id="v-groups">
 <div class="hd"><h2>Groups</h2></div>
 <div id="gauth" class="authslot" style="max-width:520px"></div>
+<div class="card bannote" id="gban" hidden><b>Your account is restricted.</b><p class="mut" style="margin:4px 0 0">An admin has blocked your account from posting in groups and joining or creating groups, because of a report. If you think this is a mistake, contact us through the link in Settings.</p></div>
 <div id="gmain" hidden>
 <h3 class="sec" style="margin-top:0">Your groups</h3><div class="gl" id="gmine"></div>
 <div class="grid" style="margin-top:24px">
@@ -255,7 +283,7 @@ nav a[data-v=install]{color:var(--coral)!important;font-weight:700}nav.tabs a[da
 </div></div></div></div>
 <div class="view" id="v-group"><div id="ghead"></div><div id="gbody"></div></div>
 <div class="view" id="v-install">
-<div class="ihero"><div><h2>Install Quest log</h2><p>Put Quest log on your home screen. It opens full screen, works offline and keeps your streaks with you. It's free, with no app store needed.</p><span class="url">lexyopf-boop.github.io/quest-log</span>
+<div class="ihero"><div><h2>Install Quest log</h2><p>Put Quest log on your home screen. It opens full screen, works offline and keeps your streaks with you. It's free, with no app store needed.</p><span class="url" translate="no">lexyopf-boop.github.io/quest-log</span>
 <div class="row" style="margin-top:16px"><button class="c" id="ibtn" hidden>Install now</button><button class="alt" id="icopy">Copy link</button></div><p id="idone" hidden style="margin:12px 0 0;font-weight:700">You're using the installed app. You're all set!</p></div><img src="icons/icon-512.png" alt="Quest log app icon"></div>
 <div class="seg" id="iseg" style="margin-top:24px"><button data-os="ios">iPhone &amp; iPad</button><button data-os="android">Android</button><button data-os="pc">Computer</button></div>
 <div class="grid"><div class="card">
@@ -269,29 +297,42 @@ nav a[data-v=install]{color:var(--coral)!important;font-weight:700}nav.tabs a[da
 <div class="sgrid">
 <section class="card"><h3>Appearance</h3>
 <div class="srow"><span><b>Mode</b></span><div class="seg" id="smode" style="margin:0"><button data-mode="light">Light</button><button data-mode="dark">Dark</button><button data-mode="system">Automatic</button></div></div>
+<div class="srow"><span><b>Language</b></span><select id="slang" style="width:auto"><option value="auto">Automatic</option><option value="en" translate="no">English</option><option value="cs" translate="no">Čeština</option></select></div>
 <div class="srow col"><span><b>Colour theme</b><small class="mut">Unlock more in the <a href="#shop">Shop</a>.</small></span><div class="skins" id="sskin"></div></div></section>
 <section class="card"><h3>Focus timer</h3>
 <div class="srow"><span><b>Default length</b></span><select id="sfocus" style="width:auto"><option value="5">5 min</option><option value="15">15 min</option><option value="25">25 min</option><option value="50">50 min</option></select></div>
 <label class="tg"><span><b>Sound when finished</b><small class="mut" id="ssoundh">A short chime.</small></span><input type="checkbox" id="ssound"><i></i></label><label class="tg"><span><b>Vibrate when finished</b><small class="mut" id="svibh">On phones that support it.</small></span><input type="checkbox" id="svib"><i></i></label></section>
-<section class="card"><h3>Privacy</h3><label class="tg"><span><b>Share proof photos with my groups</b><small class="mut" id="sshareh"></small></span><input type="checkbox" id="sshare"><i></i></label>
-<p class="mut" style="margin:10px 0 0;font-size:14px">Your quests, points and photos are private unless you share them. Read the <a href="privacy.html">Privacy Policy</a>.</p></section>
-<section class="card"><div class="authslot sauth"></div><button class="ghost danger" id="sdel" hidden>Delete my account</button></section>
+<section class="card"><h3>Reminders</h3><label class="tg"><span><b>Daily reminder</b><small class="mut">If you still have quests left.</small></span><input type="checkbox" id="srem"><i></i></label><div class="srow"><span><b>Remind me after</b></span><select id="sremh" style="width:auto"><option value="7">7:00</option><option value="8">8:00</option><option value="9">9:00</option><option value="10">10:00</option><option value="11">11:00</option><option value="12">12:00</option><option value="13">13:00</option><option value="14">14:00</option><option value="15">15:00</option><option value="16">16:00</option><option value="17">17:00</option><option value="18">18:00</option><option value="19">19:00</option><option value="20">20:00</option><option value="21">21:00</option><option value="22">22:00</option></select></div><p class="mut" id="sremn" style="margin:8px 0 0;font-size:13px"></p></section>
+<section class="card"><h3>Privacy</h3><p class="mut" style="margin:6px 0 0;font-size:14px">Your quests, points and proof photos are private. They're never posted to groups unless you tap <b>Ask group</b> on a proof. Photos you post in a group are checked to make sure they're safe for everyone. Read the <a href="privacy.html">Privacy Policy</a>.</p></section>
+<section class="card"><div class="authslot sauth"></div><div class="srow" id="suid" hidden><span><b>Your user ID</b><small class="mut" id="suidv" translate="no" style="overflow-wrap:anywhere"></small></span><button class="alt" id="suidc">Copy</button></div><a href="#admin" class="adminonly abtn" hidden>Open admin &amp; moderation</a><button class="ghost danger" id="sdel" hidden>Delete my account</button></section>
 <section class="card"><h3>Your data</h3>
 <div class="srow"><span><b>Download a backup</b><small class="mut">All your quests, history and rewards as a file.</small></span><button class="alt" id="sexp">Download</button></div>
 <div class="srow"><span><b>Restore from backup</b><small class="mut">Adds the items from a backup file.</small></span><button class="alt" id="simp">Restore</button></div>
 <div class="srow"><span><b>Reset progress</b><small class="mut">Clears points, history and photos. Keeps quests and rewards.</small></span><button class="ghost danger" id="sreset">Reset</button></div>
 <input type="file" id="simpf" accept="application/json,.json" hidden></section>
 <section class="card"><h3>About</h3>
-<nav class="links"><a href="terms.html">Terms of Use</a><a href="privacy.html">Privacy Policy</a><a href="guidelines.html">Community Guidelines</a><a href="#install">Install the app</a><a href="https://github.com/lexyopf-boop/quest-log/issues" target="_blank" rel="noopener">Report a problem</a></nav>
+<nav class="links"><a href="#" id="sonb" onclick="return false">Show the intro again</a><a href="terms.html">Terms of Use</a><a href="privacy.html">Privacy Policy</a><a href="guidelines.html">Community Guidelines</a><a href="#install">Install the app</a><a href="https://github.com/lexyopf-boop/quest-log/issues" target="_blank" rel="noopener">Report a problem</a></nav>
 <p class="mut" id="sver" style="margin:12px 0 0;font-size:13px"></p></section>
 </div></div>
+<div class="view" id="v-admin"><a href="#settings" class="mut back">← Settings</a><div class="hd"><h2>Admin &amp; moderation</h2></div><div id="adm" style="display:grid;gap:14px;max-width:760px"></div></div>
 <div class="view" id="v-proof"><div class="hd"><h2>Proof wall</h2><span class="mut" id="pc"></span></div><div class="gal" id="gal"></div></div>
 <div class="view" id="v-badges"><div class="hd"><h2>Badges</h2><span class="mut" id="bc"></span></div><div class="bad" id="bad"></div></div>
 </main>
 <nav class="bot" id="bot"></nav>
-<input type="file" accept="image/*" capture="environment" id="file" hidden><input type="file" accept="image/*" id="pfile" hidden>
-<dialog id="lb"><img id="lbi" alt="Proof"><div><span id="lbt"></span><button class="alt" id="lbc">Close</button></div></dialog>
+<input type="file" accept="image/*" capture="environment" id="file" hidden><input type="file" accept="image/*" id="pfile" hidden><input type="file" accept="image/*" id="pimgf" hidden>
+<dialog id="lb"><img id="lbi" alt="Proof"><div><span id="lbt" translate="no"></span><button class="alt" id="lbc">Close</button></div></dialog>
+<dialog id="hdlg" class="vdlg"><form id="hform" class="vdx"><h3>Edit quest</h3>
+<label>Name<input id="en" maxlength="60" required></label>
+<label>Difficulty<select id="ep"><option value="10">Easy · 10 points</option><option value="25">Medium · 25 points</option><option value="50">Hard · 50 points</option></select></label>
+<label>Schedule<select id="esc"><option value="daily">Every day</option><option value="days">Specific days</option><option value="weekly">A few times a week</option></select></label>
+<div class="dchips" id="edw" hidden></div><select id="ewn" hidden aria-label="Times per week"><option value="1">1× a week</option><option value="2">2× a week</option><option value="3">3× a week</option><option value="4">4× a week</option><option value="5">5× a week</option><option value="6">6× a week</option></select>
+<div class="row"><button>Save</button><button type="button" class="alt" id="hcancel">Cancel</button></div></form></dialog>
 <dialog id="vd" class="vdlg"><img id="vdi" alt=""><div class="vdx"><h3 id="vdt"></h3><p id="vdm" class="mut"></p><div class="row" id="vdb"></div></div></dialog>
+<div class="onb" id="onb" hidden><div class="onbx">
+<div class="onbs" id="onbs"></div>
+<div class="dots" id="onbd"></div>
+<div class="row" style="justify-content:space-between"><button type="button" class="ghost" id="onbskip">Skip</button><button type="button" id="onbnext">Next</button></div>
+</div></div>
 <div class="toast" id="toast"></div>
 <script src="firebase-config.js"></script>
 <script type="module" src="app.js"></script>

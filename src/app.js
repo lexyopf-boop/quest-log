@@ -10,8 +10,8 @@ const V=[['today','Today',1],['focus','Focus',1],['groups','Groups',1],['shop','
 const navA=([k,n])=>`<a href="#${k}" data-v="${k}" aria-label="${n}">${ic(k)}<span>${n}</span></a>`;
 $('tabs').innerHTML=V.map(navA).join('');$('bot').innerHTML=V.filter(x=>x[2]).map(navA).join('');
 let onRoute=()=>{};
-const route=()=>{const h=location.hash.slice(1),grp=h.startsWith('group-'),v=V.some(x=>x[0]==h)||h=='profile'?h:grp?'group':'today';
- document.body.classList.toggle('noh',v=='profile'||v=='group');document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id=='v-'+v));
+const route=()=>{const h=location.hash.slice(1),grp=h.startsWith('group-'),v=V.some(x=>x[0]==h)||h=='profile'||h=='install'?h:grp?'group':'today';
+ document.body.classList.toggle('noh',v=='profile'||v=='group'||v=='install');document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id=='v-'+v));
  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v==v||(grp&&a.dataset.v=='groups')));onRoute(v,grp?h.slice(6):null)};
 addEventListener('hashchange',()=>{route();scrollTo(0,0)});
 const dk=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(),today=()=>dk(new Date());
@@ -264,4 +264,16 @@ $('go').onclick=()=>{if(tick){clearInterval(tick);tick=null;$('go').textContent=
  tick=setInterval(()=>{left=Math.max(0,Math.round((end-Date.now())/1000));draw();
   if(!left){clearInterval(tick);tick=null;const g=Math.round(len/60);put('log',{id:Date.now()+'',h:'focus',n:'Focus session',d:today(),img:'',g,t:Date.now()});toast('Focus done! +'+g+' points');left=len;$('go').textContent='Start';$('fstate').textContent='Done';draw()}},250)};
 $('rs').onclick=()=>{clearInterval(tick);tick=null;left=len;$('go').textContent='Start';$('fstate').textContent='Ready';draw()};
+// install page
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const ua=navigator.userAgent,os=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)?'ios':/Android/.test(ua)?'android':'pc';
+const showOS=o=>{document.querySelectorAll('#iseg button').forEach(b=>b.classList.toggle('on',b.dataset.os==o));['ios','android','pc'].forEach(k=>document.querySelector('[data-'+k+']').hidden=k!=o)};
+showOS(os);$('iseg').onclick=e=>{const b=e.target.closest('button');if(b)showOS(b.dataset.os)};
+$('idone').hidden=!standalone;
+let dismissed=false;try{dismissed=!!localStorage.getItem('questlog-ibar')}catch(e){}
+$('ibar').hidden=standalone||dismissed;$('ibx').onclick=()=>{$('ibar').hidden=true;try{localStorage.setItem('questlog-ibar','1')}catch(e){}};
+let bip=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();bip=e;$('ibtn').hidden=false});
+$('ibtn').onclick=async()=>{if(!bip)return;bip.prompt();const r=await bip.userChoice;bip=null;$('ibtn').hidden=true;if(r.outcome=='accepted')toast('Installing Quest log…')};
+addEventListener('appinstalled',()=>{$('ibar').hidden=true;toast('Quest log installed!')});
+$('icopy').onclick=async()=>{const u=location.origin+location.pathname;try{await navigator.clipboard.writeText(u);toast('Link copied')}catch(e){toast(u)}};
 render();draw();route();

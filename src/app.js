@@ -1,4 +1,5 @@
 import {initializeApp} from 'firebase/app';
+import {getAI,getGenerativeModel,GoogleAIBackend,Schema} from 'firebase/ai';
 import {deleteUser,getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithRedirect,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendPasswordResetEmail,signOut,connectAuthEmulator} from 'firebase/auth';
 import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,connectFirestoreEmulator,collection,doc,setDoc,deleteDoc,onSnapshot,query,where,orderBy,limit,addDoc,updateDoc,arrayUnion,arrayRemove,getDoc,getDocs,documentId} from 'firebase/firestore';
 const $=id=>document.getElementById(id),K='questlog-v2';
@@ -34,14 +35,14 @@ const okImg=s=>/^data:image\/jpeg;base64,[\w+/=]+$/.test(s||'');
 const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2000)};
 const setSync=t=>{$('sync').textContent=t};
 const pts=()=>S.log.reduce((a,l)=>a+Math.max(0,+l.g||0),0),bal=()=>S.log.reduce((a,l)=>a+(+l.g||0),0);
-const streakOf=(h,best)=>{const days=new Set(S.log.filter(l=>l.h==h||l.h=='freeze').map(l=>l.d));
+const streakOf=(h,best)=>{const days=new Set(S.log.filter(l=>(l.h==h&&!l.st)||l.h=='freeze').map(l=>l.d));
  if(best){let b=0,c=0;const ds=[...days].filter(Boolean).map(s=>{const[a,m,d]=s.split('-');return new Date(a,m-1,d).getTime()}).sort((a,b)=>a-b);ds.forEach((t,i)=>{c=i&&Math.round((t-ds[i-1])/864e5)==1?c+1:1;b=Math.max(b,c)});return b}
  let n=0;const d=new Date();for(;;){const k=dk(d);if(days.has(k)){n++;d.setDate(d.getDate()-1)}else if(n==0&&k==today()){d.setDate(d.getDate()-1)}else return n}};
 const hname=l=>l.n||(S.habits.find(h=>h.id==l.h)||{}).n||'Quest';
 const fmtD=s=>{const[a,m,d]=(s||'').split('-');return a?new Date(a,m-1,d).toLocaleDateString(undefined,{month:'short',day:'numeric'}):''};
 function render(){
  const P=pts(),lv=Math.floor(P/200)+1,r=P%200,hs=[...S.habits].sort((a,b)=>a.c-b.c),td=today();
- const doneT=hs.filter(h=>S.log.some(l=>l.h==h.id&&l.d==td)).length;
+ const doneT=hs.filter(h=>S.log.some(l=>l.h==h.id&&l.d==td&&!l.st)).length;
  applySkin();const B0=bal();$('lv').textContent=lv;$('pts').textContent=B0.toLocaleString();$('lvring').style.strokeDashoffset=276.5*(1-r/200);
  $('xpt').textContent=(200-r)+' points to level '+(lv+1);$('tdy').textContent=doneT+'/'+hs.length;
  $('stk').textContent=Math.max(0,...hs.map(h=>streakOf(h.id)));
@@ -49,11 +50,12 @@ function render(){
  $('date').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
  $('dprog').style.width=(hs.length?doneT/hs.length*100:0)+'%';
  $('list').innerHTML=hs.map(h=>{const l=S.log.find(l=>l.h==h.id&&l.d==td),s=streakOf(h.id),lvl=h.p>=50?'Hard':h.p>=25?'Medium':'Easy';
-  return `<div class="q ${l?'done':''}">${l&&okImg(l.img)?`<img class="th" src="${l.img}" alt="">`:`<div class="th">${ic('cam')}</div>`}<div class="t"><b>${esc(h.n)}</b><div class="meta"><span class="pill ${h.p>=50?'h':''}">${lvl} · ${+h.p}</span>${s?`<span class="fl">${ic('flame','i')}${s} day${s>1?'s':''}</span>`:''}${s>=2&&!l?'<span>+50% bonus</span>':''}</div></div>${l?`<button class="alt" data-u="${esc(l.id)}">Undo</button>`:`<button data-p="${esc(h.id)}">Prove it</button>`}<button class="ghost" data-x="${esc(h.id)}" aria-label="Delete quest">${ic('x')}</button></div>`}).join('')||'<div class="empty">No quests yet. Add your first one.</div>';
+  const st=l&&l.st;
+  return `<div class="q ${l&&!st?'done':''}">${l&&okImg(l.img)?`<img class="th" src="${l.img}" alt="">`:`<div class="th">${ic('cam')}</div>`}<div class="t"><b>${esc(h.n)}</b><div class="meta"><span class="pill ${h.p>=50?'h':''}">${lvl} · ${+h.p}</span>${s?`<span class="fl">${ic('flame','i')}${s} day${s>1?'s':''}</span>`:''}${s>=2&&!l?'<span>+50% bonus</span>':''}${st=='checking'?'<span class="pill wait">Checking photo…</span>':st=='pending'?`<span class="pill wait">Waiting for a check · +${+l.pend}</span>`:''}</div>${st=='pending'&&l.why?`<small class="mut why">${esc(l.why)}</small>`:''}</div>${l?`<button class="alt" data-u="${esc(l.id)}">Undo</button>`:`<button data-p="${esc(h.id)}">Prove it</button>`}<button class="ghost" data-x="${esc(h.id)}" aria-label="Delete quest">${ic('x')}</button></div>`}).join('')||'<div class="empty">No quests yet. Add your first one.</div>';
  // focus
  const fl=S.log.filter(l=>l.h=='focus'&&l.d==td);$('fs').textContent=fl.length;$('fm').textContent=fl.reduce((a,l)=>a+(+l.g||0),0);
  // progress
- const proofs=S.log.filter(l=>S.habits.some(h=>h.id==l.h)||(l.img&&l.h!='focus')),focusAll=S.log.filter(l=>l.h=='focus'),best=Math.max(0,...hs.map(h=>streakOf(h.id,1)));
+ const proofs=S.log.filter(l=>!l.st&&(S.habits.some(h=>h.id==l.h)||(l.img&&l.h!='focus'))),focusAll=S.log.filter(l=>l.h=='focus'),best=Math.max(0,...hs.map(h=>streakOf(h.id,1)));
  $('stats').innerHTML=[[P.toLocaleString(),'total points'],[proofs.length,'quests proven'],[focusAll.reduce((a,l)=>a+(+l.g||0),0),'focus minutes'],[best,'longest streak (days)']].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('');
  const wk=[6,5,4,3,2,1,0].map(n=>{const d=ago(n),k=dk(d);return{l:n?d.toLocaleDateString(undefined,{weekday:'short'}):'Today',v:S.log.filter(x=>x.d==k).reduce((a,x)=>a+Math.max(0,+x.g||0),0),t:!n}}),mx=Math.max(1,...wk.map(x=>x.v));
  $('week').innerHTML=wk.map(x=>`<div class="${x.t?'td':''}"><em>${x.v||''}</em><i style="height:${x.v/mx*80}%"></i>${x.l}</div>`).join('');
@@ -61,7 +63,7 @@ function render(){
  const d30=new Set([...Array(30)].map((_,i)=>dk(ago(i))));
  $('hbars').innerHTML=hs.map(h=>{const n=new Set(S.log.filter(l=>l.h==h.id&&d30.has(l.d)).map(l=>l.d)).size,p=Math.round(n/30*100);return`<div class="hb"><span>${esc(h.n)}</span><div class="prog"><i style="width:${p}%"></i></div><span>${p}%</span></div>`}).join('')||'<div class="empty">Add quests to see stats.</div>';
  // proof wall
- const g=S.log.filter(l=>okImg(l.img)).sort((a,b)=>b.t-a.t);
+ const g=S.log.filter(l=>okImg(l.img)&&!l.st).sort((a,b)=>b.t-a.t);
  $('pc').textContent=g.length+' photo'+(g.length==1?'':'s');
  $('gal').innerHTML=g.slice(0,120).map(l=>`<button data-g="${esc(l.id)}"><img src="${l.img}" alt=""><span>${esc(hname(l))}<small>${fmtD(l.d)} · +${+l.g}</small></span></button>`).join('')||'<div class="empty">Your proof photos will show here.</div>';
  // shop
@@ -110,7 +112,7 @@ if(CFG&&CFG.apiKey){
  if(EMU){connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true});connectFirestoreEmulator(db,'127.0.0.1',8080)}
 }
 const COLS=['habits','log','rewards','profile'];
-const strip=o=>{const c={...o};delete c.id;return c};
+const strip=o=>{const c=JSON.parse(JSON.stringify(o));delete c.id;return c};
 const fail=()=>setSync('Sync failed · saved here');
 const put=(k,o)=>{S[k]=S[k].filter(x=>x.id!=o.id).concat(o);saveLocal();render();
  if(live)setDoc(doc(db,'users',me.uid,k,String(o.id)),strip(o)).catch(fail)};
@@ -124,7 +126,7 @@ function startSync(){
   else{const ids=new Set(R.log.map(l=>l.id)),extra=S.log.filter(l=>!ids.has(l.id)&&l.d==today()&&(l.h=='focus'||R.habits.some(h=>h.id==l.h)));
    const lr=S.rewards,lp=S.profile;S={habits:R.habits,log:R.log,rewards:R.rewards,profile:R.profile,rwInit:1};live=true;
    extra.forEach(l=>put('log',l));if(!R.rewards.length)lr.forEach(r=>put('rewards',r));if(!R.profile.length)lp.forEach(x=>put('profile',x))}
-  saveLocal();render();setSync('Synced');pushPublic()};
+  saveLocal();render();setSync('Synced');pushPublic();setTimeout(checkPending,1500)};
  COLS.forEach(k=>unsubs.push(onSnapshot(collection(db,'users',me.uid,k),{includeMetadataChanges:true},s=>{
   R[k]=s.docs.map(x=>({...x.data(),id:x.id}));
   if(!s.metadata.fromCache)fresh[k]=true;
@@ -179,9 +181,11 @@ $('gcreate').onsubmit=async e=>{e.preventDefault();const name=$('gn').value.trim
   $('gn').value='';$('gd').value='';toast('Group created');location.hash='group-'+r.id}catch(err){toast('Couldn\'t create the group')}};
 $('gjoin').onsubmit=e=>{e.preventDefault();let c=$('gc').value.trim();const m=c.match(/join=([\w-]+)/);if(m)c=m[1];if(c)joinGroup(c)};
 $('v-groups').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.join)joinGroup(b.dataset.join)});
-function openGroup(gid){gUnsub.forEach(u=>u());gUnsub=[];curG=null;curPosts=[];renderGroup();if(!me||!gid)return;
- gUnsub.push(onSnapshot(doc(db,'groups',gid),s=>{curG=s.exists()?{...s.data(),id:s.id}:{missing:1};renderGroup();
-  if(curG.members&&curG.members.includes(me.uid)&&gUnsub.length==1)gUnsub.push(onSnapshot(query(collection(db,'groups',gid,'posts'),orderBy('t','desc'),limit(60)),ps=>{curPosts=ps.docs.map(d=>({...d.data(),id:d.id}));renderGroup()},()=>{}))},
+let postsOn=false;
+function openGroup(gid){gUnsub.forEach(u=>u());gUnsub=[];curG=null;curPosts=[];postsOn=false;renderGroup();if(!me||!gid)return;
+ gUnsub.push(onSnapshot(doc(db,'groups',gid),{includeMetadataChanges:true},s=>{curG=s.exists()?{...s.data(),id:s.id}:{missing:1};renderGroup();
+  if(!postsOn&&!s.metadata.hasPendingWrites&&!s.metadata.fromCache&&curG.members&&curG.members.includes(me.uid)){postsOn=true;
+   gUnsub.push(onSnapshot(query(collection(db,'groups',gid,'posts'),orderBy('t','desc'),limit(60)),ps=>{curPosts=ps.docs.map(d=>({...d.data(),id:d.id}));renderGroup()},()=>{postsOn=false}))}},
   ()=>{curG={missing:1};renderGroup()}))}
 async function renderGroup(){const g=curG;
  if(!me){$('ghead').innerHTML=authCard();$('gbody').innerHTML='';return}
@@ -198,8 +202,8 @@ async function renderGroup(){const g=curG;
   const keep=$('gtxt')?$('gtxt').value:'',foc=document.activeElement&&document.activeElement.id=='gtxt';
   $('gbody').innerHTML=`<form class="card post" id="gpost"><textarea id="gtxt" maxlength="500" placeholder="Cheer the group on, or share how today went…"></textarea><div class="row" style="justify-content:flex-end"><button>Post</button></div></form>
   ${ps.map(p=>{const u=PC[p.uid]||{},lk=p.likes||[],mine=lk.includes(me.uid);return`<div class="card pst"><div class="ph"><span class="av sm">${avHtml(u)}</span><div class="t"><b>${esc(u.name||'Quester')}</b><small class="mut">${p.type=='proof'?'proved a quest · ':''}${ago2(p.t)}</small></div>${p.uid==me.uid||own?`<button class="ghost" data-pdel="${esc(p.id)}" aria-label="Delete post">${ic('x')}</button>`:''}${p.uid!=me.uid?`<button class="ghost rep" data-rep="${esc(p.id)}">Report</button>`:''}</div>
-   ${p.type=='proof'?`<p class="pq">${ic('star')} ${esc(p.text)}</p>`:`<p>${esc(p.text)}</p>`}${okImg(p.img)?`<img class="pimg" src="${p.img}" alt="Proof photo">`:''}
-   <button class="cheer ${mine?'on':''}" data-like="${esc(p.id)}">${ic('heart')} ${lk.length||''} Cheer</button></div>`}).join('')||'<div class="empty">No posts yet. Proofs you complete show up here automatically.</div>'}`;
+   ${p.type=='proof'?`<p class="pq">${ic('star')} ${esc(p.text)}${p.pend?'<span class="pill wait">Needs a check</span>':''}</p>`:`<p>${esc(p.text)}</p>`}${okImg(p.img)?`<img class="pimg" src="${p.img}" alt="Proof photo">`:''}
+   <div class="row"><button class="cheer ${mine?'on':''}" data-like="${esc(p.id)}">${ic('heart')} ${lk.length||''} Cheer</button>${p.pend?(p.uid==me.uid?`<span class="mut" style="align-self:center;font-size:14px">${(p.ok||[]).length?'Verified by a groupmate':'Waiting for a groupmate to verify'}</span>`:`<button class="cheer ok ${(p.ok||[]).includes(me.uid)?'on':''}" data-okp="${esc(p.id)}">✓ ${(p.ok||[]).length||''} Looks legit</button>`):''}</div></div>`}).join('')||'<div class="empty">No posts yet. Proofs you complete show up here automatically.</div>'}`;
   $('gtxt').value=keep;if(foc)$('gtxt').focus();
   $('gpost').onsubmit=async e=>{e.preventDefault();const t=$('gtxt').value.trim();if(!t)return;$('gtxt').value='';
    try{await addDoc(collection(db,'groups',g.id,'posts'),{uid:me.uid,type:'msg',text:t,img:'',t:Date.now(),likes:[]})}catch(err){toast('Couldn\'t post');$('gtxt').value=t}};
@@ -220,6 +224,7 @@ $('v-group').addEventListener('click',async e=>{const b=e.target.closest('button
  if(d.gdel&&confirm2(b,'gdel')){sure=null;try{await deleteDoc(doc(db,'groups',g.id));toast('Group deleted');location.hash='groups'}catch(err){toast('Couldn\'t delete')}}
  if(d.pdel&&confirm2(b,'p'+d.pdel)){sure=null;deleteDoc(doc(db,'groups',g.id,'posts',d.pdel)).catch(()=>toast('Couldn\'t delete'))}
  if(d.rep&&confirm2(b,'r'+d.rep)){sure=null;const p=curPosts.find(p=>p.id==d.rep);if(p)addDoc(collection(db,'reports'),{gid:g.id,pid:p.id,author:p.uid,text:String(p.text||'').slice(0,300),by:me.uid,t:Date.now()}).then(()=>toast('Reported. Thanks for keeping groups friendly.')).catch(()=>toast('Couldn\'t send the report'))}
+ if(d.okp){const p=curPosts.find(p=>p.id==d.okp);if(!p||p.uid==me.uid)return;const on=(p.ok||[]).includes(me.uid);updateDoc(doc(db,'groups',g.id,'posts',p.id),{ok:on?arrayRemove(me.uid):arrayUnion(me.uid)}).then(()=>{if(!on)toast('Thanks for verifying!')}).catch(()=>{})}
  if(d.like){const p=curPosts.find(p=>p.id==d.like);if(!p)return;const on=(p.likes||[]).includes(me.uid);updateDoc(doc(db,'groups',g.id,'posts',p.id),{likes:on?arrayRemove(me.uid):arrayUnion(me.uid)}).catch(()=>{})}});
 const shareProof=(h,img)=>{if(!live||prof().share===false)return;myGroups.forEach(g=>addDoc(collection(db,'groups',g.id,'posts'),{uid:me.uid,type:'proof',text:h.n,img,t:Date.now(),likes:[]}).catch(()=>{}))};
 onRoute=(v,gid)=>{if(v=='groups'){renderGroups();loadDiscover()}if(v=='group')openGroup(gid);else if(gUnsub.length){gUnsub.forEach(u=>u());gUnsub=[]}};
@@ -236,12 +241,61 @@ $('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;const{p,x,
  if(p){pending=p;$('file').value='';$('file').click()}
  if(u){const l=S.log.find(l=>l.id==u);del('log',u);if(l)toast('Undone · −'+l.g)}
  if(x){const h=S.habits.find(h=>h.id==x);if(b.dataset.sure){del('habits',x);toast('Deleted '+(h?h.n:''))}else{b.dataset.sure=1;b.style.color='var(--coral)';b.setAttribute('aria-label','Tap again to delete');toast('Tap ✕ again to delete');setTimeout(()=>{delete b.dataset.sure;b.style.color=''},2500)}}};
-$('file').onchange=e=>{const f=e.target.files[0];if(!f||!pending)return;const img=new Image();
+// ---------- Proof verification ----------
+let aiModel=null;
+const getModel=()=>{if(aiModel!==null)return aiModel;try{const ai=getAI(fb,{backend:new GoogleAIBackend()});
+ aiModel=getGenerativeModel(ai,{model:window.QUEST_AI_MODEL||'gemini-2.5-flash',generationConfig:{temperature:0,responseMimeType:'application/json',responseSchema:Schema.object({properties:{verdict:Schema.enumString({enum:['pass','fail','unsure']}),reason:Schema.string()}})}})}catch(e){aiModel=false}return aiModel};
+async function aiCheck(habit,b64){const m=fb&&getModel();if(!m)throw new Error('noai');
+ const hb=String(habit).replace(/["\n]/g,' ').slice(0,60);
+ const prompt=`You check photo proof in a habit-tracking game. The user says they just did this habit: "${hb}".
+Decide whether this photo is believable evidence that a real person actually did this habit in real life.
+Answer "fail" if the photo is a drawing, sketch, cartoon, painting, screenshot, a photo of a screen or of another photo, a stock or internet image, only text, or clearly unrelated to the habit.
+Answer "pass" if it plausibly shows the habit being done or its direct real-world result (for example: a workout scene or exercise equipment in use for a workout, an open book for reading, a made bed for making the bed, a full water bottle or glass for drinking water).
+Answer "unsure" only if it could be related but you really can't tell.
+Write the reason as one short, friendly sentence to the user (max 15 words).`;
+ const r=await m.generateContent([prompt,{inlineData:{mimeType:'image/jpeg',data:b64}}]);const j=JSON.parse(r.response.text());
+ if(!['pass','fail','unsure'].includes(j.verdict))throw new Error('bad');return j}
+const dhash=img=>{const c=document.createElement('canvas');c.width=9;c.height=8;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,9,8);const d=x.getImageData(0,0,9,8).data;let h='';
+ for(let y=0;y<8;y++)for(let i=0;i<8;i++){const a=(y*9+i)*4,b=a+4;h+=(d[a]+d[a+1]+d[a+2])>(d[b]+d[b+1]+d[b+2])?'1':'0'}return h};
+const ham=(a,b)=>{let n=0;for(let i=0;i<64;i++)if(a[i]!=b[i])n++;return n};
+async function exifDate(f){try{if(!/jpe?g/i.test(f.type))return null;const b=new DataView(await f.slice(0,262144).arrayBuffer());if(b.getUint16(0)!=0xFFD8)return null;let o=2;
+ while(o<b.byteLength-10){const mk=b.getUint16(o),len=b.getUint16(o+2);
+  if(mk==0xFFE1&&b.getUint32(o+4)==0x45786966){const t=o+10,le=b.getUint16(t)==0x4949,g16=p=>b.getUint16(t+p,le),g32=p=>b.getUint32(t+p,le);let alt=null;
+   const rd=off=>{let s='';for(let k=0;k<19;k++)s+=String.fromCharCode(b.getUint8(t+off+k));const m=s.match(/(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d)/);return m?new Date(m[1],m[2]-1,m[3],m[4],m[5]):null};
+   const scan=(ifd,depth)=>{if(depth>2)return null;const n=g16(ifd);for(let i=0;i<n;i++){const e=ifd+2+i*12,tag=g16(e);
+     if(tag==0x9003){const d=rd(g32(e+8));if(d)return d}if(tag==0x0132)alt=rd(g32(e+8));if(tag==0x8769){const r=scan(g32(e+8),depth+1);if(r)return r}}return null};
+   return scan(g32(4),0)||alt}
+  if((mk&0xFF00)!=0xFF00)break;o+=2+len}}catch(e){}return null}
+const vd=(title,msg,img,btns)=>{$('vdt').textContent=title;$('vdm').textContent=msg;$('vdi').src=img||'';$('vdi').hidden=!img;$('vdb').innerHTML=btns.map(([k,t,c])=>`<button class="${c||''}" data-vk="${k}">${t}</button>`).join('');$('vd').showModal()};
+let vdCtx=null;
+$('vd').addEventListener('click',e=>{const b=e.target.closest('button');if(!b){if(e.target==$('vd'))$('vd').close();return}const k=b.dataset.vk;$('vd').close();
+ if(k=='retake'&&vdCtx){pending=vdCtx.h.id;$('file').value='';$('file').click()}
+ if(k=='ask'&&vdCtx)askGroups({...vdCtx.entry,st:'pending',why:'Sent to your groups to verify.'})});
+async function askGroups(entry){if(!live||!myGroups.length){put('log',{...entry,st:'pending'});return}
+ const vp=[];for(const g of myGroups){try{const r=await addDoc(collection(db,'groups',g.id,'posts'),{uid:me.uid,type:'proof',text:entry.n,img:entry.img,t:Date.now(),likes:[],ok:[],pend:true});vp.push(g.id+'/'+r.id)}catch(e){}}
+ put('log',{...entry,st:'pending',vp,why:vp.length?'Waiting for a groupmate to tap "Looks legit".':entry.why});toast(vp.length?'Sent to your groups for a quick check':'Saved. We\'ll check it later.')}
+const approve=(l,why)=>{const c={...l,g:+l.pend||0};delete c.st;delete c.vp;c.why=why||'';put('log',c);const h=S.habits.find(h=>h.id==l.h);toast('“'+(l.n||'Quest')+'” verified · +'+c.g+' points');if(h&&why!='group')shareProof(h,l.img)};
+let checking=false;
+async function checkPending(){if(checking)return;checking=true;try{for(const l of S.log.filter(l=>l.st=='pending'||l.st=='checking')){
+ if(l.vp&&live){for(const ref of l.vp){try{const[gid,pid]=ref.split('/');const s=await getDoc(doc(db,'groups',gid,'posts',pid));if(s.exists()&&(s.data().ok||[]).some(u=>u!=me.uid)){approve(l,'group');break}}catch(e){}}continue}
+ if(!l.vp&&navigator.onLine&&okImg(l.img)){try{const v=await aiCheck(l.n,l.img.split(',')[1]);if(v.verdict=='pass')approve(l,v.reason);
+  else if(v.verdict=='fail'){del('log',l.id);vdCtx=null;vd('Proof not accepted',v.reason,l.img,[['ok','OK']])}else askGroups({...l,why:v.reason})}catch(e){if(l.st=='checking')put('log',{...l,st:'pending',why:'We\'ll check your photo when the checker is available.'})}}}}finally{checking=false}}
+addEventListener('online',()=>setTimeout(checkPending,1000));setInterval(()=>{if(S.log.some(l=>l.st))checkPending()},60000);
+$('file').onchange=e=>{const f=e.target.files[0];if(!f||!pending)return;const h=S.habits.find(h=>h.id==pending);if(!h)return;const img=new Image();
  img.onerror=()=>toast('That file isn\'t a photo');
- img.onload=()=>{const c=document.createElement('canvas'),s=320/Math.max(img.width,img.height);c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-  const h=S.habits.find(h=>h.id==pending);if(!h)return;const gain=Math.round(h.p*(streakOf(h.id)>=2?1.5:1)),old=Math.floor(pts()/200);
-  const im=c.toDataURL('image/jpeg',.72);put('log',{id:Date.now()+'',h:h.id,n:h.n,d:today(),img:im,g:gain,t:Date.now()});shareProof(h,im);
-  toast(Math.floor(pts()/200)>old?'Level up! +'+gain+' points':'+'+gain+' points');URL.revokeObjectURL(img.src)};
+ img.onload=async()=>{URL.revokeObjectURL(img.src);
+  const sz=(m,q)=>{const c=document.createElement('canvas'),s=Math.min(1,m/Math.max(img.width,img.height));c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',q)};
+  const im=sz(320,.72),big=sz(640,.8),hash=dhash(img);vdCtx={h};
+  if(S.log.some(l=>l.ph&&ham(l.ph,hash)<=4)){vd('Photo already used','You\'ve used this photo before. Take a new one of today\'s quest.',im,[['retake','Take a new photo'],['ok','Cancel','alt']]);return}
+  const dt=await exifDate(f);if(dt&&Date.now()-dt>36*36e5){vd('Photo is too old','This photo was taken on '+dt.toLocaleDateString()+'. Proofs need a fresh photo.',im,[['retake','Take a new photo'],['ok','Cancel','alt']]);return}
+  const gain=Math.round(h.p*(streakOf(h.id)>=2?1.5:1)),entry={id:Date.now()+'',h:h.id,n:h.n,d:today(),img:im,g:0,pend:gain,ph:hash,t:Date.now()};
+  vdCtx.entry=entry;
+  if(!fb){const c={...entry,g:gain};delete c.pend;put('log',c);toast('+'+gain+' points');return}
+  put('log',{...entry,st:'checking'});
+  let v;try{v=await aiCheck(h.n,big.split(',')[1])}catch(err){askGroups({...entry,why:navigator.onLine?'The photo checker isn\'t available right now. We\'ll try again soon.':'You\'re offline. We\'ll check your photo when you\'re back online.'});return}
+  if(v.verdict=='pass'){const old=Math.floor(pts()/200);const c={...entry,g:gain,why:v.reason};delete c.pend;put('log',c);shareProof(h,im);toast((Math.floor(pts()/200)>old?'Level up! ':'Verified! ')+'+'+gain+' points')}
+  else if(v.verdict=='fail'){del('log',entry.id);vd('Proof not accepted',v.reason,im,[['retake','Take a new photo']].concat(live&&myGroups.length?[['ask','Ask my group to check','alt']]:[]).concat([['ok','Cancel','ghost']]))}
+  else askGroups({...entry,why:v.reason})};
  img.src=URL.createObjectURL(f)};
 $('add').onsubmit=e=>{e.preventDefault();const n=$('nm').value.trim();if(!n)return;put('habits',{id:Date.now()+'',n,p:+$('pv').value,c:Date.now()});$('nm').value='';toast('Quest added')};
 const spend=(h,n,c,extra)=>{if(bal()<c){toast('Not enough points');return false}put('log',Object.assign({id:Date.now()+'',h,n,d:today(),img:'',g:-c,t:Date.now()},extra||{}));return true};

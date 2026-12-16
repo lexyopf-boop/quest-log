@@ -51,11 +51,18 @@ service cloud.firestore {
           && request.resource.data.uid == request.auth.uid
           && request.resource.data.type in ['msg', 'proof']
           && request.resource.data.text is string && request.resource.data.text.size() <= 500
-          && request.resource.data.likes == [];
+          && request.resource.data.likes == []
+          && (!('ok' in request.resource.data) || request.resource.data.ok == []);
+        // Cheers: add or remove yourself.
         allow update: if member()
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes'])
           && (request.resource.data.likes.toSet() == resource.data.likes.toSet().union([request.auth.uid].toSet())
               || request.resource.data.likes.toSet() == resource.data.likes.toSet().difference([request.auth.uid].toSet()));
+        // "Looks legit" verification: add or remove yourself, never on your own proof.
+        allow update: if member() && resource.data.uid != request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ok'])
+          && (request.resource.data.ok.toSet() == resource.data.get('ok', []).toSet().union([request.auth.uid].toSet())
+              || request.resource.data.ok.toSet() == resource.data.get('ok', []).toSet().difference([request.auth.uid].toSet()));
         allow delete: if signedIn() && (resource.data.uid == request.auth.uid || grp().owner == request.auth.uid);
       }
     }

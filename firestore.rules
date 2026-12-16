@@ -1,0 +1,57 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function isMe(uid) { return signedIn() && request.auth.uid == uid; }
+
+    // Private data: quests, log, rewards, profile settings. Only the owner.
+    match /users/{uid}/{col}/{id} {
+      allow read, write: if isMe(uid) && col in ['habits', 'log', 'rewards', 'profile'];
+    }
+
+    // Public profile shown to other group members.
+    match /profiles/{uid} {
+      allow read: if signedIn();
+      allow write: if isMe(uid) && request.resource.data.name is string
+        && request.resource.data.name.size() <= 60;
+    }
+
+    match /groups/{gid} {
+      function g() { return resource.data; }
+      function me() { return [request.auth.uid].toSet(); }
+      allow get: if signedIn();
+      allow list: if signedIn() && (g().private == false || request.auth.uid in g().members);
+      allow create: if signedIn()
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.members == [request.auth.uid]
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 40
+        && request.resource.data.private is bool;
+      // Owner edits anything except owner; anyone else may only add or remove themselves.
+      allow update: if signedIn() && (
+        (g().owner == request.auth.uid && request.resource.data.owner == g().owner)
+        || (request.resource.data.diff(g()).affectedKeys().hasOnly(['members'])
+            && request.auth.uid != g().owner
+            && request.resource.data.members.size() <= 500
+            && (request.resource.data.members.toSet() == g().members.toSet().union(me())
+                || request.resource.data.members.toSet() == g().members.toSet().difference(me())))
+      );
+      allow delete: if signedIn() && g().owner == request.auth.uid;
+
+      match /posts/{pid} {
+        function grp() { return get(/databases/$(database)/documents/groups/$(gid)).data; }
+        function member() { return signedIn() && request.auth.uid in grp().members; }
+        allow read: if member();
+        allow create: if member()
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.type in ['msg', 'proof']
+          && request.resource.data.text is string && request.resource.data.text.size() <= 500
+          && request.resource.data.likes == [];
+        allow update: if member()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['likes'])
+          && (request.resource.data.likes.toSet() == resource.data.likes.toSet().union([request.auth.uid].toSet())
+              || request.resource.data.likes.toSet() == resource.data.likes.toSet().difference([request.auth.uid].toSet()));
+        allow delete: if signedIn() && (resource.data.uid == request.auth.uid || grp().owner == request.auth.uid);
+      }
+    }
+  }
+}

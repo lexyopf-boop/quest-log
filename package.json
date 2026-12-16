@@ -1,0 +1,19 @@
+{
+  "name": "quest-log",
+  "version": "1.0.0",
+  "description": "Quest log: a habit tracker game with photo proof, points, a shop, profiles and community groups.",
+  "scripts": {
+    "build": "esbuild src/app.js --bundle --format=esm --minify --outfile=docs/app.js",
+    "emulators": "firebase emulators:start --only auth,firestore --project demo-questlog"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "firebase": "^13.5.1"
+  },
+  "devDependencies": {
+    "firebase-tools": "^15.40.0"
+  }
+}

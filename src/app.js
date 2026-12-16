@@ -1,0 +1,267 @@
+import {initializeApp} from 'firebase/app';
+import {getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithRedirect,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendPasswordResetEmail,signOut,connectAuthEmulator} from 'firebase/auth';
+import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,connectFirestoreEmulator,collection,doc,setDoc,deleteDoc,onSnapshot,query,where,orderBy,limit,addDoc,updateDoc,arrayUnion,arrayRemove,getDoc,getDocs,documentId} from 'firebase/firestore';
+const $=id=>document.getElementById(id),K='questlog-v2';
+const I={today:'<path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/>',focus:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M9 2h6"/>',progress:'<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',proof:'<rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l2-3h4l2 3"/>',shop:'<path d="M6 7h12l1 13H5zM9 7a3 3 0 0 1 6 0"/>',badges:'<circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 22l5-3 5 3-1.5-8"/>',flame:'<path d="M12 22a7 7 0 0 0 7-7c0-4-3-6-4-10-2 2-3 4-3 6-1-1-2-2-2-4-3 3-5 5-5 8a7 7 0 0 0 7 7z"/>',cam:'<rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/>',x:'<path d="M6 6l12 12M18 6L6 18"/>',star:'<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>'};
+const ic=(k,c='i')=>`<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
+I.groups='<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-6 7-6s7 2.5 7 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.5.6 4 2.8 4 6"/>';
+I.heart='<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>';
+const V=[['today','Today',1],['focus','Focus',1],['groups','Groups',1],['shop','Shop',1],['progress','Progress',1],['proof','Proof wall',0],['badges','Badges',0]];
+const navA=([k,n])=>`<a href="#${k}" data-v="${k}" aria-label="${n}">${ic(k)}<span>${n}</span></a>`;
+$('tabs').innerHTML=V.map(navA).join('');$('bot').innerHTML=V.filter(x=>x[2]).map(navA).join('');
+let onRoute=()=>{};
+const route=()=>{const h=location.hash.slice(1),grp=h.startsWith('group-'),v=V.some(x=>x[0]==h)||h=='profile'?h:grp?'group':'today';
+ document.body.classList.toggle('noh',v=='profile'||v=='group');document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id=='v-'+v));
+ document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v==v||(grp&&a.dataset.v=='groups')));onRoute(v,grp?h.slice(6):null)};
+addEventListener('hashchange',()=>{route();scrollTo(0,0)});
+const dk=d=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate(),today=()=>dk(new Date());
+const ago=n=>{const d=new Date();d.setDate(d.getDate()-n);return d};
+let S=null;
+try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
+if(!S){let o=null;try{o=JSON.parse(localStorage.getItem('questlog-v1'))}catch(e){}
+ if(o){S={habits:o.habits.map((h,i)=>({id:String(h.id),n:h.n,p:h.p,c:i})),log:o.log.map((l,i)=>({id:'m'+i,h:String(l.h),d:l.d,img:l.img||'',g:0,t:i}))};if(o.pts)S.log.push({id:'legacy',h:'',d:'',img:'',g:o.pts,t:0})}
+ else S={rewards:[],habits:[['1','Morning workout',50],['2','Read 20 pages',25],['3','Make the bed',10]].map(([id,n,p],c)=>({id,n,p,c})),log:[]}}
+const RW0=[['r1','30 minutes of gaming',150],['r2','Favourite snack',100],['r3','Movie night',400],['r4','Lazy morning, no alarm',600]].map(([id,n,c],o)=>({id,n,c,o}));if(!S.profile)S.profile=[];if(!S.rewards||!S.rewards.length&&!S.rwInit){S.rewards=RW0;S.rwInit=1}
+const SK=[['cobalt','Cobalt',0,'#2b3cff','#ff5a4e'],['forest','Forest',300,'#11734b','#ffb020'],['ocean','Ocean',300,'#0b6e99','#ff7a59'],['sunset','Sunset',500,'#c92a5b','#ffb020'],['midnight','Midnight',800,'#3b2b8f','#2fd3c4']];
+let skin='cobalt';try{skin=localStorage.getItem('questlog-skin')||'cobalt'}catch(e){}
+const owns=k=>k=='cobalt'||S.log.some(l=>l.h=='theme'&&l.n==k);
+const applySkin=()=>{if(!owns(skin))skin='cobalt';document.documentElement.dataset.skin=skin};
+const saveLocal=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const okImg=s=>/^data:image\/jpeg;base64,[\w+/=]+$/.test(s||'');
+const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2000)};
+const setSync=t=>{$('sync').textContent=t};
+const pts=()=>S.log.reduce((a,l)=>a+Math.max(0,+l.g||0),0),bal=()=>S.log.reduce((a,l)=>a+(+l.g||0),0);
+const streakOf=(h,best)=>{const days=new Set(S.log.filter(l=>l.h==h||l.h=='freeze').map(l=>l.d));
+ if(best){let b=0,c=0;const ds=[...days].filter(Boolean).map(s=>{const[a,m,d]=s.split('-');return new Date(a,m-1,d).getTime()}).sort((a,b)=>a-b);ds.forEach((t,i)=>{c=i&&Math.round((t-ds[i-1])/864e5)==1?c+1:1;b=Math.max(b,c)});return b}
+ let n=0;const d=new Date();for(;;){const k=dk(d);if(days.has(k)){n++;d.setDate(d.getDate()-1)}else if(n==0&&k==today()){d.setDate(d.getDate()-1)}else return n}};
+const hname=l=>l.n||(S.habits.find(h=>h.id==l.h)||{}).n||'Quest';
+const fmtD=s=>{const[a,m,d]=(s||'').split('-');return a?new Date(a,m-1,d).toLocaleDateString(undefined,{month:'short',day:'numeric'}):''};
+function render(){
+ const P=pts(),lv=Math.floor(P/200)+1,r=P%200,hs=[...S.habits].sort((a,b)=>a.c-b.c),td=today();
+ const doneT=hs.filter(h=>S.log.some(l=>l.h==h.id&&l.d==td)).length;
+ applySkin();const B0=bal();$('lv').textContent=lv;$('pts').textContent=B0.toLocaleString();$('lvring').style.strokeDashoffset=276.5*(1-r/200);
+ $('xpt').textContent=(200-r)+' points to level '+(lv+1);$('tdy').textContent=doneT+'/'+hs.length;
+ $('stk').textContent=Math.max(0,...hs.map(h=>streakOf(h.id)));
+ $('greet').textContent=hs.length&&doneT==hs.length?'All quests done today. Nice work!':doneT?'Keep going, you\'re on a roll.':'Ready for today\'s quests?';
+ $('date').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
+ $('dprog').style.width=(hs.length?doneT/hs.length*100:0)+'%';
+ $('list').innerHTML=hs.map(h=>{const l=S.log.find(l=>l.h==h.id&&l.d==td),s=streakOf(h.id),lvl=h.p>=50?'Hard':h.p>=25?'Medium':'Easy';
+  return `<div class="q ${l?'done':''}">${l&&okImg(l.img)?`<img class="th" src="${l.img}" alt="">`:`<div class="th">${ic('cam')}</div>`}<div class="t"><b>${esc(h.n)}</b><div class="meta"><span class="pill ${h.p>=50?'h':''}">${lvl} · ${+h.p}</span>${s?`<span class="fl">${ic('flame','i')}${s} day${s>1?'s':''}</span>`:''}${s>=2&&!l?'<span>+50% bonus</span>':''}</div></div>${l?`<button class="alt" data-u="${esc(l.id)}">Undo</button>`:`<button data-p="${esc(h.id)}">Prove it</button>`}<button class="ghost" data-x="${esc(h.id)}" aria-label="Delete quest">${ic('x')}</button></div>`}).join('')||'<div class="empty">No quests yet. Add your first one.</div>';
+ // focus
+ const fl=S.log.filter(l=>l.h=='focus'&&l.d==td);$('fs').textContent=fl.length;$('fm').textContent=fl.reduce((a,l)=>a+(+l.g||0),0);
+ // progress
+ const proofs=S.log.filter(l=>S.habits.some(h=>h.id==l.h)||(l.img&&l.h!='focus')),focusAll=S.log.filter(l=>l.h=='focus'),best=Math.max(0,...hs.map(h=>streakOf(h.id,1)));
+ $('stats').innerHTML=[[P.toLocaleString(),'total points'],[proofs.length,'quests proven'],[focusAll.reduce((a,l)=>a+(+l.g||0),0),'focus minutes'],[best,'longest streak (days)']].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('');
+ const wk=[6,5,4,3,2,1,0].map(n=>{const d=ago(n),k=dk(d);return{l:n?d.toLocaleDateString(undefined,{weekday:'short'}):'Today',v:S.log.filter(x=>x.d==k).reduce((a,x)=>a+Math.max(0,+x.g||0),0),t:!n}}),mx=Math.max(1,...wk.map(x=>x.v));
+ $('week').innerHTML=wk.map(x=>`<div class="${x.t?'td':''}"><em>${x.v||''}</em><i style="height:${x.v/mx*80}%"></i>${x.l}</div>`).join('');
+ $('wk').textContent=wk.reduce((a,x)=>a+x.v,0)+' this week';
+ const d30=new Set([...Array(30)].map((_,i)=>dk(ago(i))));
+ $('hbars').innerHTML=hs.map(h=>{const n=new Set(S.log.filter(l=>l.h==h.id&&d30.has(l.d)).map(l=>l.d)).size,p=Math.round(n/30*100);return`<div class="hb"><span>${esc(h.n)}</span><div class="prog"><i style="width:${p}%"></i></div><span>${p}%</span></div>`}).join('')||'<div class="empty">Add quests to see stats.</div>';
+ // proof wall
+ const g=S.log.filter(l=>okImg(l.img)).sort((a,b)=>b.t-a.t);
+ $('pc').textContent=g.length+' photo'+(g.length==1?'':'s');
+ $('gal').innerHTML=g.slice(0,120).map(l=>`<button data-g="${esc(l.id)}"><img src="${l.img}" alt=""><span>${esc(hname(l))}<small>${fmtD(l.d)} · +${+l.g}</small></span></button>`).join('')||'<div class="empty">Your proof photos will show here.</div>';
+ // shop
+ $('bal').textContent=B0.toLocaleString();$('earned').textContent=P.toLocaleString()+' earned all time';
+ const buy=(c,attr)=>`<button ${attr} ${B0<c?'disabled':''}>${c?c.toLocaleString():'Free'}</button>`;
+ $('rw').innerHTML=[...S.rewards].sort((a,b)=>a.c-b.c).map(r=>`<div class="it"><div class="t"><b>${esc(r.n)}</b><small>${+r.c} points</small></div>${buy(+r.c,`data-r="${esc(r.id)}"`)}<button class="ghost" data-rx="${esc(r.id)}" aria-label="Remove reward">${ic('x')}</button></div>`).join('')||'<div class="empty">Add a reward you want to work toward.</div>';
+ const yk=dk(ago(1)),fz=S.log.some(l=>l.h=='freeze'&&l.d==yk);
+ $('pu').innerHTML=`<div class="it"><span class="sw" style="background:var(--coral)">${ic('flame')}</span><div class="t"><b>Streak saver</b><small>${fz?'Yesterday is covered':'Counts yesterday as done for every quest'}</small></div>${fz?'<small>Active</small>':buy(250,'data-f="1"')}</div>`;
+ $('sk').innerHTML=SK.map(([k,n,c,a,b])=>`<div class="it"><span class="sw" style="background:linear-gradient(135deg,${a} 55%,${b} 55%)"></span><div class="t"><b>${n}</b><small>${skin==k?'In use':owns(k)?'Owned':c+' points'}</small></div>${skin==k?'':owns(k)?`<button class="alt" data-use="${k}">Use</button>`:buy(c,`data-th="${k}"`)}</div>`).join('');
+ const hs2=S.log.filter(l=>+l.g<0).sort((a,b)=>b.t-a.t).slice(0,15);
+ $('hist').innerHTML=hs2.map(l=>`<div><span>${l.h=='theme'?'Theme: '+esc((SK.find(x=>x[0]==l.n)||[0,l.n])[1]):esc(l.n||'Purchase')}<small class="mut"> · ${fmtD(l.d)}</small></span><b>${+l.g}</b></div>`).join('')||'<div class="empty">Nothing bought yet.</div>';
+ // badges
+ const B=[['First proof','Prove your first quest',proofs.length>=1],['On fire','3-day streak',best>=3],['Unstoppable','7-day streak',best>=7],['Monthly master','30-day streak',best>=30],['Getting started','Reach level 2',lv>=2],['Rising star','Reach level 5',lv>=5],['Legend','Reach level 10',lv>=10],['Deep work','Finish 1 focus session',focusAll.length>=1],['In the zone','Finish 10 focus sessions',focusAll.length>=10],['Clean sweep','Finish every quest in a day',hs.length>0&&doneT==hs.length],['Collector','Post 25 proof photos',g.length>=25],['Thousand club','Earn 1,000 points',P>=1000],['Treat yourself','Redeem your first reward',S.log.some(l=>l.h=='reward')]];
+ $('bc').textContent=B.filter(b=>b[2]).length+' of '+B.length+' unlocked';
+ renderProfile(B,P,lv,best,proofs.length);
+ $('bad').innerHTML=B.map(([n,d,o])=>`<div class="${o?'got':''}"><span class="md">${ic('star')}</span><span><b>${n}</b><small>${o?'Unlocked':d}</small></span></div>`).join('');
+}
+const prof=()=>S.profile.find(x=>x.id=='me')||{id:'me',name:'',bio:'',av:'',bn:''};
+const initial=n=>esc((n||'?').trim().charAt(0).toUpperCase()||'?');
+function renderProfile(B,P,lv,best,np){const p=prof(),av=okImg(p.av)?`<img src="${p.av}" alt="">`:initial(p.name);
+ $('tav').innerHTML=av;$('pav').innerHTML=av;$('pban').style.backgroundImage=okImg(p.bn)?`url("${p.bn}")`:'';
+ $('pname').textContent=p.name||'Your name';$('psub').textContent='Level '+lv+' · '+P.toLocaleString()+' points earned';
+ $('pbio').textContent=p.bio||'Add a short bio from Edit profile.';
+ $('pstats').innerHTML=[[lv,'level'],[np,'quests proven'],[best,'longest streak'],[B.filter(b=>b[2]).length,'badges']].map(([b,t])=>`<div><b>${b}</b><span>${t}</span></div>`).join('');
+ $('pbad').innerHTML=B.filter(b=>b[2]).map(b=>`<span>${ic('star')}${b[0]}</span>`).join('')||'<span class="mut">None yet. Prove a quest to earn your first.</span>'}
+let draft=null,pk='';
+const openEdit=()=>{draft={...prof()};$('fn').value=draft.name;$('fb').value=draft.bio;$('fs2').checked=draft.share!==false;$('pform').hidden=false;$('pedit').hidden=true;$('fn').focus()};
+const closeEdit=()=>{draft=null;$('pform').hidden=true;$('pedit').hidden=false;render()};
+const preview=()=>{const av=okImg(draft.av)?`<img src="${draft.av}" alt="">`:initial($('fn').value);$('pav').innerHTML=av;$('pban').style.backgroundImage=okImg(draft.bn)?`url("${draft.bn}")`:''};
+$('pedit').onclick=openEdit;$('pcancel').onclick=closeEdit;
+$('bav').onclick=()=>{pk='av';$('pfile').value='';$('pfile').click()};$('bbn').onclick=()=>{pk='bn';$('pfile').value='';$('pfile').click()};
+$('bclr').onclick=()=>{draft.av='';draft.bn='';preview()};
+$('pfile').onchange=e=>{const f=e.target.files[0];if(!f||!draft)return;const img=new Image();img.onerror=()=>toast('That file isn\'t a photo');
+ img.onload=()=>{const c=document.createElement('canvas'),x=c.getContext('2d');
+  if(pk=='av'){const m=Math.min(img.width,img.height);c.width=c.height=200;x.drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,200,200)}
+  else{const W=900,H=300,r=Math.max(W/img.width,H/img.height),w=img.width*r,h=img.height*r;c.width=W;c.height=H;x.drawImage(img,(W-w)/2,(H-h)/2,w,h)}
+  draft[pk]=c.toDataURL('image/jpeg',pk=='av'?.8:.68);URL.revokeObjectURL(img.src);preview()};
+ img.src=URL.createObjectURL(f)};
+$('pform').onsubmit=e=>{e.preventDefault();put('profile',{...draft,id:'me',name:$('fn').value.trim(),bio:$('fb').value.trim(),share:$('fs2').checked});closeEdit();toast('Profile saved')};
+// ---------- Firebase sync ----------
+const CFG=window.FIREBASE_CONFIG,EMU=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&new URLSearchParams(location.search).has('emu');
+let fb=null,auth=null,db=null,me=null,live=false,unsubs=[];
+if(CFG&&CFG.apiKey){
+ fb=initializeApp(CFG);auth=getAuth(fb);
+ db=initializeFirestore(fb,EMU?{}:{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
+ if(EMU){connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true});connectFirestoreEmulator(db,'127.0.0.1',8080)}
+}
+const COLS=['habits','log','rewards','profile'];
+const strip=o=>{const c={...o};delete c.id;return c};
+const fail=()=>setSync('Sync failed · saved here');
+const put=(k,o)=>{S[k]=S[k].filter(x=>x.id!=o.id).concat(o);saveLocal();render();
+ if(live)setDoc(doc(db,'users',me.uid,k,String(o.id)),strip(o)).catch(fail)};
+const del=(k,id)=>{S[k]=S[k].filter(x=>x.id!=id);saveLocal();render();
+ if(live)deleteDoc(doc(db,'users',me.uid,k,String(id))).catch(fail)};
+function startSync(){
+ setSync('Syncing…');const fresh={},R={};
+ const tm=setTimeout(()=>{if(!live)setSync('Offline · saved here')},10000);
+ const start=()=>{clearTimeout(tm);
+  if(!R.habits.length&&!R.log.length){live=true;COLS.forEach(k=>S[k].forEach(o=>put(k,o)))}
+  else{const ids=new Set(R.log.map(l=>l.id)),extra=S.log.filter(l=>!ids.has(l.id)&&l.d==today()&&(l.h=='focus'||R.habits.some(h=>h.id==l.h)));
+   const lr=S.rewards,lp=S.profile;S={habits:R.habits,log:R.log,rewards:R.rewards,profile:R.profile,rwInit:1};live=true;
+   extra.forEach(l=>put('log',l));if(!R.rewards.length)lr.forEach(r=>put('rewards',r));if(!R.profile.length)lp.forEach(x=>put('profile',x))}
+  saveLocal();render();setSync('Synced');pushPublic()};
+ COLS.forEach(k=>unsubs.push(onSnapshot(collection(db,'users',me.uid,k),{includeMetadataChanges:true},s=>{
+  R[k]=s.docs.map(x=>({...x.data(),id:x.id}));
+  if(!s.metadata.fromCache)fresh[k]=true;
+  if(!live){if(COLS.every(c=>fresh[c]))start();return}
+  if(s.metadata.hasPendingWrites)return;
+  S[k]=R[k];saveLocal();render();setSync(s.metadata.fromCache?'Offline · will sync':'Synced');pushPublic();
+ },()=>{clearTimeout(tm);fail()})));
+}
+// public profile, shown to group members
+const weekStart=()=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d};
+const weekKey=()=>dk(weekStart());
+const weekPts=()=>{const s=weekStart().getTime();return S.log.filter(l=>{const[a,m,d]=(l.d||'').split('-');return a&&new Date(a,m-1,d).getTime()>=s}).reduce((a,l)=>a+Math.max(0,+l.g||0),0)};
+let lastPub='',pubT=null;
+function pushPublic(){if(!live)return;clearTimeout(pubT);pubT=setTimeout(()=>{const p=prof(),P=pts(),best=Math.max(0,...S.habits.map(h=>streakOf(h.id))),
+ o={name:p.name||'Quester',bio:p.bio||'',av:okImg(p.av)?p.av:'',xp:P,lv:Math.floor(P/200)+1,streak:best,wk:weekKey(),wkPts:weekPts()},j=JSON.stringify(o);
+ if(j!=lastPub){lastPub=j;setDoc(doc(db,'profiles',me.uid),{...o,t:Date.now()}).catch(fail)}},1200)}
+// auth
+const authCard=()=>!auth?`<div class="card"><h3>Accounts aren't set up yet</h3><p class="mut">Add your Firebase settings to <code>firebase-config.js</code> to turn on sign-in, sync and groups. Until then everything is saved on this device.</p></div>`
+ :me?`<div class="card acct"><h3>Account</h3><p class="mut" style="margin:6px 0 12px">Signed in as ${esc(me.email||me.displayName||'you')}. Your progress syncs to every device you sign in on.</p><button class="alt" data-out="1">Sign out</button></div>`
+ :`<div class="card acct"><h3>Sign in to sync and join groups</h3><p class="mut" style="margin:6px 0 14px">Your progress on this device is kept and uploaded the first time you sign in.</p>
+ <button data-google="1" style="width:100%">Continue with Google</button><p class="mut" style="text-align:center;margin:10px 0">or with email</p>
+ <form class="af"><input type="email" name="em" placeholder="Email" required autocomplete="email"><input type="password" name="pw" placeholder="Password (6+ characters)" required minlength="6" autocomplete="current-password">
+ <div class="row"><button name="in" style="flex:1">Sign in</button><button name="up" class="alt" style="flex:1">Create account</button></div><button type="button" class="ghost" data-reset="1">Forgot password?</button></form></div>`;
+const authMsg=e=>({'auth/invalid-credential':'Wrong email or password.','auth/email-already-in-use':'That email already has an account. Sign in instead.','auth/weak-password':'Use at least 6 characters.','auth/popup-closed-by-user':'Sign-in was cancelled.','auth/network-request-failed':'No connection. Try again when you\'re online.'}[e.code]||'Sign-in failed: '+(e.code||e.message));
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!auth||!b.closest('.acct'))return;
+ if(b.dataset.out){await signOut(auth);toast('Signed out')}
+ if(b.dataset.google){const pv=new GoogleAuthProvider();try{await signInWithPopup(auth,pv)}catch(err){if(err.code=='auth/popup-blocked'||err.code=='auth/operation-not-supported-in-this-environment')signInWithRedirect(auth,pv);else toast(authMsg(err))}}
+ if(b.dataset.reset){const em=b.form.em.value.trim();if(!em){toast('Type your email first');return}try{await sendPasswordResetEmail(auth,em);toast('Reset email sent')}catch(err){toast(authMsg(err))}}});
+document.addEventListener('submit',async e=>{const f=e.target;if(!f.classList.contains('af'))return;e.preventDefault();
+ const up=e.submitter&&e.submitter.name=='up',em=f.em.value.trim(),pw=f.pw.value;
+ try{up?await createUserWithEmailAndPassword(auth,em,pw):await signInWithEmailAndPassword(auth,em,pw)}catch(err){toast(authMsg(err))}});
+const renderAuth=()=>{const h=authCard();document.querySelectorAll('.authslot').forEach(x=>x.innerHTML=h)};
+// ---------- Groups ----------
+let myGroups=[],curG=null,curPosts=[],gUnsub=[],gTab='feed';const PC={};
+const getProf=async uid=>{if(PC[uid])return PC[uid];try{const s=await getDoc(doc(db,'profiles',uid));PC[uid]=s.exists()?s.data():{name:'Quester'}}catch(e){PC[uid]={name:'Quester'}}return PC[uid]};
+const avHtml=p=>okImg(p&&p.av)?`<img src="${p.av}" alt="">`:initial(p&&p.name);
+const ago2=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};
+function renderGroups(){
+ $('gauth').hidden=!!me&&!!auth;$('gmain').hidden=!me;
+ if(!me)return;
+ $('gmine').innerHTML=myGroups.map(g=>`<a class="gcard" href="#group-${esc(g.id)}"><b>${esc(g.name)}</b><small>${(g.members||[]).length} member${(g.members||[]).length==1?'':'s'}${g.private?' · private':''}</small></a>`).join('')||'<div class="empty">You haven\'t joined a group yet. Create one or join one below.</div>';
+}
+async function loadDiscover(){if(!me)return;$('gdisc').innerHTML='<div class="empty">Loading…</div>';
+ try{const s=await getDocs(query(collection(db,'groups'),where('private','==',false),limit(50)));
+  const gs=s.docs.map(d=>({...d.data(),id:d.id})).filter(g=>!(g.members||[]).includes(me.uid)).sort((a,b)=>(b.members||[]).length-(a.members||[]).length);
+  $('gdisc').innerHTML=gs.map(g=>`<div class="it"><div class="t"><b>${esc(g.name)}</b><small>${esc(g.desc||'')}${g.desc?' · ':''}${(g.members||[]).length} members</small></div><button data-join="${esc(g.id)}">Join</button></div>`).join('')||'<div class="empty">No public groups to join yet. Start one!</div>'}
+ catch(e){$('gdisc').innerHTML='<div class="empty">Couldn\'t load groups. Check your connection.</div>'}}
+const joinGroup=async gid=>{try{const r=doc(db,'groups',gid),s=await getDoc(r);if(!s.exists()){toast('That group doesn\'t exist');return}
+ await updateDoc(r,{members:arrayUnion(me.uid)});toast('Joined '+s.data().name);location.hash='group-'+gid}catch(e){toast('Couldn\'t join that group')}};
+$('gcreate').onsubmit=async e=>{e.preventDefault();const name=$('gn').value.trim();if(!name)return;
+ try{const r=await addDoc(collection(db,'groups'),{name,desc:$('gd').value.trim(),private:$('gp').checked,owner:me.uid,members:[me.uid],created:Date.now()});
+  $('gn').value='';$('gd').value='';toast('Group created');location.hash='group-'+r.id}catch(err){toast('Couldn\'t create the group')}};
+$('gjoin').onsubmit=e=>{e.preventDefault();let c=$('gc').value.trim();const m=c.match(/join=([\w-]+)/);if(m)c=m[1];if(c)joinGroup(c)};
+$('v-groups').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.join)joinGroup(b.dataset.join)});
+function openGroup(gid){gUnsub.forEach(u=>u());gUnsub=[];curG=null;curPosts=[];renderGroup();if(!me||!gid)return;
+ gUnsub.push(onSnapshot(doc(db,'groups',gid),s=>{curG=s.exists()?{...s.data(),id:s.id}:{missing:1};renderGroup();
+  if(curG.members&&curG.members.includes(me.uid)&&gUnsub.length==1)gUnsub.push(onSnapshot(query(collection(db,'groups',gid,'posts'),orderBy('t','desc'),limit(60)),ps=>{curPosts=ps.docs.map(d=>({...d.data(),id:d.id}));renderGroup()},()=>{}))},
+  ()=>{curG={missing:1};renderGroup()}))}
+async function renderGroup(){const g=curG;
+ if(!me){$('ghead').innerHTML=authCard();$('gbody').innerHTML='';return}
+ if(!g){$('ghead').innerHTML='<div class="empty">Loading group…</div>';$('gbody').innerHTML='';return}
+ if(g.missing){$('ghead').innerHTML='<div class="empty">This group doesn\'t exist or was deleted. <a href="#groups">Back to groups</a></div>';$('gbody').innerHTML='';return}
+ const mem=(g.members||[]).includes(me.uid),own=g.owner==me.uid;
+ $('ghead').innerHTML=`<a href="#groups" class="mut back">← All groups</a><div class="gh"><div class="t"><h2>${esc(g.name)}</h2><p class="mut">${esc(g.desc||'')}</p><small class="mut">${(g.members||[]).length} member${(g.members||[]).length==1?'':'s'}${g.private?' · private, invite only':' · public'}</small></div>
+ <div class="row">${mem?`<button data-inv="1">Copy invite link</button>${own?'<button class="ghost" data-gdel="1">Delete group</button>':'<button class="ghost" data-leave="1">Leave</button>'}`:`<button data-join="${esc(g.id)}">Join group</button>`}</div></div>
+ ${mem?`<div class="seg">${[['feed','Feed'],['board','Leaderboard'],['members','Members']].map(([k,n])=>`<button class="${gTab==k?'on':''}" data-gt="${k}">${n}</button>`).join('')}</div>`:''}`;
+ if(!mem){$('gbody').innerHTML='<div class="empty">Join to see the feed and leaderboard.</div>';return}
+ const ids=g.members||[];
+ if(gTab=='feed'){
+  const ps=curPosts;await Promise.all([...new Set(ps.map(p=>p.uid))].map(getProf));
+  const keep=$('gtxt')?$('gtxt').value:'',foc=document.activeElement&&document.activeElement.id=='gtxt';
+  $('gbody').innerHTML=`<form class="card post" id="gpost"><textarea id="gtxt" maxlength="500" placeholder="Cheer the group on, or share how today went…"></textarea><div class="row" style="justify-content:flex-end"><button>Post</button></div></form>
+  ${ps.map(p=>{const u=PC[p.uid]||{},lk=p.likes||[],mine=lk.includes(me.uid);return`<div class="card pst"><div class="ph"><span class="av sm">${avHtml(u)}</span><div class="t"><b>${esc(u.name||'Quester')}</b><small class="mut">${p.type=='proof'?'proved a quest · ':''}${ago2(p.t)}</small></div>${p.uid==me.uid||own?`<button class="ghost" data-pdel="${esc(p.id)}" aria-label="Delete post">${ic('x')}</button>`:''}</div>
+   ${p.type=='proof'?`<p class="pq">${ic('star')} ${esc(p.text)}</p>`:`<p>${esc(p.text)}</p>`}${okImg(p.img)?`<img class="pimg" src="${p.img}" alt="Proof photo">`:''}
+   <button class="cheer ${mine?'on':''}" data-like="${esc(p.id)}">${ic('heart')} ${lk.length||''} Cheer</button></div>`}).join('')||'<div class="empty">No posts yet. Proofs you complete show up here automatically.</div>'}`;
+  $('gtxt').value=keep;if(foc)$('gtxt').focus();
+  $('gpost').onsubmit=async e=>{e.preventDefault();const t=$('gtxt').value.trim();if(!t)return;$('gtxt').value='';
+   try{await addDoc(collection(db,'groups',g.id,'posts'),{uid:me.uid,type:'msg',text:t,img:'',t:Date.now(),likes:[]})}catch(err){toast('Couldn\'t post');$('gtxt').value=t}};
+ }else{
+  $('gbody').innerHTML='<div class="empty">Loading…</div>';const P=[];
+  for(let i=0;i<ids.length;i+=30){try{const s=await getDocs(query(collection(db,'profiles'),where(documentId(),'in',ids.slice(i,i+30))));s.docs.forEach(d=>{PC[d.id]=d.data();P.push({...d.data(),id:d.id})})}catch(e){}}
+  ids.filter(id=>!P.some(p=>p.id==id)).forEach(id=>P.push({id,name:'Quester',xp:0,lv:1}));
+  if(gTab!='board'&&gTab!='members')return;
+  if(gTab=='board'){const wk=weekKey(),rows=P.map(p=>({...p,w:p.wk==wk?+p.wkPts||0:0})).sort((a,b)=>b.w-a.w||b.xp-a.xp),mx=Math.max(1,...rows.map(r=>r.w));
+   $('gbody').innerHTML=`<div class="card"><div class="hd"><h3>This week</h3><span class="mut">Resets every Monday</span></div>${rows.map((r,i)=>`<div class="lb"><span class="rk ${i<3?'top':''}">${i+1}</span><span class="av sm">${avHtml(r)}</span><div class="t"><b>${esc(r.name||'Quester')}${r.id==me.uid?' (you)':''}</b><div class="prog"><i style="width:${r.w/mx*100}%"></i></div></div><b>${r.w}</b></div>`).join('')}</div>`}
+  else $('gbody').innerHTML=`<div class="shop">${P.sort((a,b)=>(b.xp||0)-(a.xp||0)).map(p=>`<div class="it"><span class="av md2">${avHtml(p)}</span><div class="t"><b>${esc(p.name||'Quester')}${p.id==g.owner?' · owner':''}</b><small>Level ${+p.lv||1} · ${+p.streak||0} day streak</small>${p.bio?`<small class="bio2">${esc(p.bio)}</small>`:''}</div></div>`).join('')}</div>`;
+ }}
+$('v-group').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||!curG)return;const d=b.dataset,g=curG;
+ if(d.gt){gTab=d.gt;renderGroup()}
+ if(d.join)joinGroup(d.join);
+ if(d.inv){const url=location.origin+location.pathname+'?join='+g.id;try{await navigator.clipboard.writeText(url);toast('Invite link copied')}catch(err){$('gc').value=url;toast(url)}}
+ if(d.leave&&confirm2(b,'leave')){sure=null;await updateDoc(doc(db,'groups',g.id),{members:arrayRemove(me.uid)}).catch(()=>toast('Couldn\'t leave'));location.hash='groups'}
+ if(d.gdel&&confirm2(b,'gdel')){sure=null;try{await deleteDoc(doc(db,'groups',g.id));toast('Group deleted');location.hash='groups'}catch(err){toast('Couldn\'t delete')}}
+ if(d.pdel&&confirm2(b,'p'+d.pdel)){sure=null;deleteDoc(doc(db,'groups',g.id,'posts',d.pdel)).catch(()=>toast('Couldn\'t delete'))}
+ if(d.like){const p=curPosts.find(p=>p.id==d.like);if(!p)return;const on=(p.likes||[]).includes(me.uid);updateDoc(doc(db,'groups',g.id,'posts',p.id),{likes:on?arrayRemove(me.uid):arrayUnion(me.uid)}).catch(()=>{})}});
+const shareProof=(h,img)=>{if(!live||prof().share===false)return;myGroups.forEach(g=>addDoc(collection(db,'groups',g.id,'posts'),{uid:me.uid,type:'proof',text:h.n,img,t:Date.now(),likes:[]}).catch(()=>{}))};
+onRoute=(v,gid)=>{if(v=='groups'){renderGroups();loadDiscover()}if(v=='group')openGroup(gid);else if(gUnsub.length){gUnsub.forEach(u=>u());gUnsub=[]}};
+// sign-in state
+const pendingJoin=new URLSearchParams(location.search).get('join');
+if(auth)onAuthStateChanged(auth,u=>{unsubs.forEach(x=>x());unsubs=[];live=false;me=u;lastPub='';renderAuth();
+ if(u){startSync();unsubs.push(onSnapshot(query(collection(db,'groups'),where('members','array-contains',u.uid)),s=>{myGroups=s.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>a.created-b.created);renderGroups()},()=>{}));
+  if(pendingJoin){history.replaceState(null,'',location.pathname+'#groups');joinGroup(pendingJoin)}}
+ else{setSync('Saved on this device');myGroups=[]}
+ route()});
+else{setSync('Saved on this device');renderAuth()}
+let pending=null;
+$('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;const{p,x,u}=b.dataset;
+ if(p){pending=p;$('file').value='';$('file').click()}
+ if(u){const l=S.log.find(l=>l.id==u);del('log',u);if(l)toast('Undone · −'+l.g)}
+ if(x){const h=S.habits.find(h=>h.id==x);if(b.dataset.sure){del('habits',x);toast('Deleted '+(h?h.n:''))}else{b.dataset.sure=1;b.style.color='var(--coral)';b.setAttribute('aria-label','Tap again to delete');toast('Tap ✕ again to delete');setTimeout(()=>{delete b.dataset.sure;b.style.color=''},2500)}}};
+$('file').onchange=e=>{const f=e.target.files[0];if(!f||!pending)return;const img=new Image();
+ img.onerror=()=>toast('That file isn\'t a photo');
+ img.onload=()=>{const c=document.createElement('canvas'),s=320/Math.max(img.width,img.height);c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  const h=S.habits.find(h=>h.id==pending);if(!h)return;const gain=Math.round(h.p*(streakOf(h.id)>=2?1.5:1)),old=Math.floor(pts()/200);
+  const im=c.toDataURL('image/jpeg',.72);put('log',{id:Date.now()+'',h:h.id,n:h.n,d:today(),img:im,g:gain,t:Date.now()});shareProof(h,im);
+  toast(Math.floor(pts()/200)>old?'Level up! +'+gain+' points':'+'+gain+' points');URL.revokeObjectURL(img.src)};
+ img.src=URL.createObjectURL(f)};
+$('add').onsubmit=e=>{e.preventDefault();const n=$('nm').value.trim();if(!n)return;put('habits',{id:Date.now()+'',n,p:+$('pv').value,c:Date.now()});$('nm').value='';toast('Quest added')};
+const spend=(h,n,c,extra)=>{if(bal()<c){toast('Not enough points');return false}put('log',Object.assign({id:Date.now()+'',h,n,d:today(),img:'',g:-c,t:Date.now()},extra||{}));return true};
+let sure=null;const confirm2=(b,key)=>{if(sure==key)return true;sure=key;const o=b.textContent;b.textContent='Confirm?';setTimeout(()=>{if(sure==key){sure=null;b.textContent=o}},2500);return false};
+$('v-shop').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
+ if(d.r){const r=S.rewards.find(r=>r.id==d.r);if(r&&confirm2(b,'r'+r.id)&&spend('reward',r.n,+r.c)){sure=null;toast('Enjoy: '+r.n)}}
+ if(d.rx){if(confirm2(b,'x'+d.rx)){sure=null;del('rewards',d.rx)}}
+ if(d.f&&confirm2(b,'f')&&spend('spend','Streak saver',250)){sure=null;put('log',{id:Date.now()+'f',h:'freeze',n:'Streak saver',d:dk(ago(1)),img:'',g:0,t:Date.now()});toast('Yesterday is covered')}
+ if(d.th){const t=SK.find(x=>x[0]==d.th);if(t&&confirm2(b,'t'+t[0])&&spend('theme',t[0],t[2],{n:t[0]})){sure=null;skin=t[0];try{localStorage.setItem('questlog-skin',skin)}catch(e){}render();toast(t[1]+' theme unlocked')}}
+ if(d.use){skin=d.use;try{localStorage.setItem('questlog-skin',skin)}catch(e){}render()}};
+$('radd').onsubmit=e=>{e.preventDefault();const n=$('rn').value.trim(),c=Math.max(10,Math.round(+$('rc').value||0));if(!n)return;put('rewards',{id:Date.now()+'',n,c,o:Date.now()});$('rn').value='';toast('Reward added')};
+$('gal').onclick=e=>{const b=e.target.closest('button');if(!b)return;const l=S.log.find(l=>l.id==b.dataset.g);if(!l)return;$('lbi').src=l.img;$('lbt').textContent=hname(l)+' · '+fmtD(l.d);$('lb').showModal()};
+$('lbc').onclick=()=>$('lb').close();$('lb').onclick=e=>{if(e.target==$('lb'))$('lb').close()};
+// timer
+let len=25*60,left=len,tick=null;const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+const draw=()=>{$('clock').textContent=fmt(left);$('fring').style.strokeDashoffset=282.7*(1-left/len)};
+const setLen=m=>{clearInterval(tick);tick=null;len=left=m*60;$('go').textContent='Start';$('fstate').textContent='Ready';document.querySelectorAll('#presets button').forEach(b=>b.classList.toggle('on',+b.dataset.m==m));draw()};
+$('presets').innerHTML=[5,15,25,50].map(m=>`<button class="alt${m==25?' on':''}" data-m="${m}">${m} min</button>`).join('');
+$('presets').onclick=e=>{const b=e.target.closest('button');if(b)setLen(+b.dataset.m)};
+$('cust').onsubmit=e=>{e.preventDefault();const m=Math.min(180,Math.max(1,Math.round(+$('cm').value||1)));setLen(m)};
+$('go').onclick=()=>{if(tick){clearInterval(tick);tick=null;$('go').textContent='Resume';$('fstate').textContent='Paused';return}
+ $('go').textContent='Pause';$('fstate').textContent='Focusing';const end=Date.now()+left*1000;
+ tick=setInterval(()=>{left=Math.max(0,Math.round((end-Date.now())/1000));draw();
+  if(!left){clearInterval(tick);tick=null;const g=Math.round(len/60);put('log',{id:Date.now()+'',h:'focus',n:'Focus session',d:today(),img:'',g,t:Date.now()});toast('Focus done! +'+g+' points');left=len;$('go').textContent='Start';$('fstate').textContent='Done';draw()}},250)};
+$('rs').onclick=()=>{clearInterval(tick);tick=null;left=len;$('go').textContent='Start';$('fstate').textContent='Ready';draw()};
+render();draw();route();

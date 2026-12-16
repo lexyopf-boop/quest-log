@@ -1,4 +1,5 @@
 import {initializeApp} from 'firebase/app';
+import {initializeAppCheck,ReCaptchaV3Provider} from 'firebase/app-check';
 import {getAI,getGenerativeModel,GoogleAIBackend,Schema} from 'firebase/ai';
 import {deleteUser,getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithRedirect,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendPasswordResetEmail,signOut,connectAuthEmulator} from 'firebase/auth';
 import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,connectFirestoreEmulator,collection,doc,setDoc,deleteDoc,onSnapshot,query,where,orderBy,limit,addDoc,updateDoc,arrayUnion,arrayRemove,getDoc,getDocs,documentId} from 'firebase/firestore';
@@ -107,7 +108,9 @@ $('pform').onsubmit=e=>{e.preventDefault();put('profile',{...draft,id:'me',name:
 const CFG=window.FIREBASE_CONFIG,EMU=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&new URLSearchParams(location.search).has('emu');
 let fb=null,auth=null,db=null,me=null,live=false,unsubs=[];
 if(CFG&&CFG.apiKey){
- fb=initializeApp(CFG);auth=getAuth(fb);
+ fb=initializeApp(CFG);
+ if(window.RECAPTCHA_SITE_KEY&&!EMU)try{initializeAppCheck(fb,{provider:new ReCaptchaV3Provider(window.RECAPTCHA_SITE_KEY),isTokenAutoRefreshEnabled:true})}catch(e){}
+ auth=getAuth(fb);
  db=initializeFirestore(fb,EMU?{}:{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
  if(EMU){connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true});connectFirestoreEmulator(db,'127.0.0.1',8080)}
 }
@@ -244,7 +247,7 @@ $('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;const{p,x,
 // ---------- Proof verification ----------
 let aiModel=null;
 const getModel=()=>{if(aiModel!==null)return aiModel;try{const ai=getAI(fb,{backend:new GoogleAIBackend()});
- aiModel=getGenerativeModel(ai,{model:window.QUEST_AI_MODEL||'gemini-2.5-flash',generationConfig:{temperature:0,responseMimeType:'application/json',responseSchema:Schema.object({properties:{verdict:Schema.enumString({enum:['pass','fail','unsure']}),reason:Schema.string()}})}})}catch(e){aiModel=false}return aiModel};
+ aiModel=getGenerativeModel(ai,{model:window.QUEST_AI_MODEL||'gemini-3.5-flash-lite',generationConfig:{temperature:0,responseMimeType:'application/json',responseSchema:Schema.object({properties:{verdict:Schema.enumString({enum:['pass','fail','unsure']}),reason:Schema.string()}})}})}catch(e){aiModel=false}return aiModel};
 async function aiCheck(habit,b64){const m=fb&&getModel();if(!m)throw new Error('noai');
  const hb=String(habit).replace(/["\n]/g,' ').slice(0,60);
  const prompt=`You check photo proof in a habit-tracking game. The user says they just did this habit: "${hb}".

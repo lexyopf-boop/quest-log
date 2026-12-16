@@ -7,3 +7,9 @@ window.FIREBASE_CONFIG = {
   messagingSenderId: "995765640497",
   appId: "1:995765640497:web:139a3f56c65f6a257ca410"
 };
+
+// AI model used to check proof photos.
+window.QUEST_AI_MODEL = "gemini-3.5-flash-lite";
+
+// App Check (reCAPTCHA v3) site key. Public and safe to publish. Paste it between the quotes.
+window.RECAPTCHA_SITE_KEY = "";

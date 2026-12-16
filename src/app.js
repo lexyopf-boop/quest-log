@@ -1,5 +1,5 @@
 import {initializeApp} from 'firebase/app';
-import {initializeAppCheck,ReCaptchaV3Provider,ReCaptchaEnterpriseProvider} from 'firebase/app-check';
+import {initializeAppCheck,ReCaptchaV3Provider,ReCaptchaEnterpriseProvider,getToken as getACToken} from 'firebase/app-check';
 import {getAI,getGenerativeModel,GoogleAIBackend,Schema} from 'firebase/ai';
 import {deleteUser,getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithRedirect,createUserWithEmailAndPassword,signInWithEmailAndPassword,sendPasswordResetEmail,signOut,connectAuthEmulator} from 'firebase/auth';
 import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,connectFirestoreEmulator,collection,doc,setDoc,deleteDoc,onSnapshot,query,where,orderBy,limit,addDoc,updateDoc,arrayUnion,arrayRemove,getDoc,getDocs,documentId} from 'firebase/firestore';
@@ -106,10 +106,10 @@ $('pfile').onchange=e=>{const f=e.target.files[0];if(!f||!draft)return;const img
 $('pform').onsubmit=e=>{e.preventDefault();put('profile',{...draft,id:'me',name:$('fn').value.trim(),bio:$('fb').value.trim()});closeEdit();toast('Profile saved')};
 // ---------- Firebase sync ----------
 const CFG=window.FIREBASE_CONFIG,EMU=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)&&new URLSearchParams(location.search).has('emu');
-let fb=null,auth=null,db=null,me=null,live=false,unsubs=[];
+let appCheck=null,fb=null,auth=null,db=null,me=null,live=false,unsubs=[];
 if(CFG&&CFG.apiKey){
  fb=initializeApp(CFG);
- if(window.RECAPTCHA_SITE_KEY&&!EMU)try{initializeAppCheck(fb,{provider:window.RECAPTCHA_V3?new ReCaptchaV3Provider(window.RECAPTCHA_SITE_KEY):new ReCaptchaEnterpriseProvider(window.RECAPTCHA_SITE_KEY),isTokenAutoRefreshEnabled:true})}catch(e){}
+ if(window.RECAPTCHA_SITE_KEY&&!EMU)try{appCheck=initializeAppCheck(fb,{provider:window.RECAPTCHA_V3?new ReCaptchaV3Provider(window.RECAPTCHA_SITE_KEY):new ReCaptchaEnterpriseProvider(window.RECAPTCHA_SITE_KEY),isTokenAutoRefreshEnabled:true})}catch(e){}
  auth=getAuth(fb);
  db=initializeFirestore(fb,EMU?{}:{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
  if(EMU){connectAuthEmulator(auth,'http://127.0.0.1:9099',{disableWarnings:true});connectFirestoreEmulator(db,'127.0.0.1',8080)}
@@ -243,7 +243,8 @@ let pending=null;
 $('list').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const{p,x,u,rc}=b.dataset;
  if(rc){const l=S.log.find(l=>l.id==rc);if(!l||b.disabled)return;b.disabled=true;b.textContent='Checking…';
   try{const v=await aiCheck(l.n,l.img.split(',')[1]);if(v.verdict=='pass')approve(l,v.reason);else if(v.verdict=='fail'){del('log',l.id);vdCtx={h:S.habits.find(h=>h.id==l.h)};vd('Proof not accepted',v.reason,l.img,[['retake','Take a new photo'],['ok','OK','alt']])}else{put('log',{...l,ai:'unsure: '+v.reason});vd('Still not sure',v.reason+' A groupmate can still verify it, or tap Undo and take a clearer photo.',l.img,[['ok','OK']])}}
-  catch(err){const m=String(err&&(err.message||err.code)||err).replace(/^.*?\(fetch-error\)\s*/,'').slice(0,200);put('log',{...l,ai:'error: '+m});vd('Photo checker error',m,'',[['ok','OK']])}
+  catch(err){let ac='';if(appCheck){try{await getACToken(appCheck,true);ac=' | App Check token: OK'}catch(e2){ac=' | App Check: '+String(e2&&(e2.message||e2.code)||e2).slice(0,220)}}else ac=' | App Check: not set up in app';
+  const m=String(err&&(err.message||err.code)||err).replace(/^.*?\(fetch-error\)\s*/,'').slice(0,200);put('log',{...l,ai:'error: '+m});vd('Photo checker error',m+ac+' | '+(window.RECAPTCHA_V3?'v3':'Fraud Defense')+' key …'+String(window.RECAPTCHA_SITE_KEY).slice(-6)+' | v1.9','',[['ok','OK']])}
   finally{render()}return}
  if(p){pending=p;$('file').value='';$('file').click()}
  if(u){const l=S.log.find(l=>l.id==u);del('log',u);if(l)toast('Undone · −'+l.g)}
@@ -364,7 +365,7 @@ $('sdel').onclick=async e=>{const b=e.currentTarget;if(!me||!confirm2(b,'delacct
   await deleteUser(auth.currentUser);
   try{localStorage.removeItem(K)}catch(err){}toast('Your account and data were deleted');setTimeout(()=>location.reload(),1500)}
  catch(err){b.disabled=false;b.textContent='Delete my account';toast(err.code=='auth/requires-recent-login'?'For safety, sign out and back in, then try again.':'Couldn\'t finish deleting. Try again.')}};
-$('sver').textContent='Version 1.8 · '+(standalone?'installed app':'web');
+$('sver').textContent='Version 1.9 · '+(standalone?'installed app':'web');
 // install page
 document.body.classList.toggle('inapp',standalone);
 const ua=navigator.userAgent,os=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)?'ios':/Android/.test(ua)?'android':'pc';

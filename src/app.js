@@ -256,7 +256,7 @@ Answer "fail" if the photo is a drawing, sketch, cartoon, painting, screenshot, 
 Answer "pass" if it plausibly shows the habit being done or its direct real-world result (for example: a workout scene or exercise equipment in use for a workout, an open book for reading, a made bed for making the bed, a full water bottle or glass for drinking water).
 Answer "unsure" only if it could be related but you really can't tell.
 Write the reason as one short, friendly sentence to the user (max 15 words).`;
- const r=await m.generateContent([prompt,{inlineData:{mimeType:'image/jpeg',data:b64}}]);const j=JSON.parse(r.response.text());
+ const r=await Promise.race([m.generateContent([prompt,{inlineData:{mimeType:'image/jpeg',data:b64}}]),new Promise((_,no)=>setTimeout(()=>no(new Error('timeout')),20000))]);const j=JSON.parse(r.response.text());
  if(!['pass','fail','unsure'].includes(j.verdict))throw new Error('bad');return j}
 const dhash=img=>{const c=document.createElement('canvas');c.width=9;c.height=8;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(img,0,0,9,8);const d=x.getImageData(0,0,9,8).data;let h='';
  for(let y=0;y<8;y++)for(let i=0;i<8;i++){const a=(y*9+i)*4,b=a+4;h+=(d[a]+d[a+1]+d[a+2])>(d[b]+d[b+1]+d[b+2])?'1':'0'}return h};

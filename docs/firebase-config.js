@@ -1,11 +1,9 @@
-// Paste your Firebase web app settings here (Firebase console > Project settings > Your apps > Web app).
-// These values are safe to publish: your Firestore security rules protect the data.
-window.FIREBASE_CONFIG = null;
-/* Example:
+// Firebase web app settings. These values are meant to be public: the Firestore security rules protect the data.
 window.FIREBASE_CONFIG = {
-  apiKey: "...",
-  authDomain: "your-project.firebaseapp.com",
-  projectId: "your-project",
-  appId: "..."
+  apiKey: "AIzaSyAuws33_VczjCcMtDCHcHV3jBLryj-3a1w",
+  authDomain: "quest-log-d0845.firebaseapp.com",
+  projectId: "quest-log-d0845",
+  storageBucket: "quest-log-d0845.firebasestorage.app",
+  messagingSenderId: "995765640497",
+  appId: "1:995765640497:web:139a3f56c65f6a257ca410"
 };
-*/

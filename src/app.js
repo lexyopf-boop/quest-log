@@ -52,7 +52,7 @@ function render(){
  $('dprog').style.width=(hs.length?doneT/hs.length*100:0)+'%';
  $('list').innerHTML=hs.map(h=>{const l=S.log.find(l=>l.h==h.id&&l.d==td),s=streakOf(h.id),lvl=h.p>=50?'Hard':h.p>=25?'Medium':'Easy';
   const st=l&&l.st;
-  return `<div class="q ${l&&!st?'done':''}">${l&&okImg(l.img)?`<img class="th" src="${l.img}" alt="">`:`<div class="th">${ic('cam')}</div>`}<div class="t"><b>${esc(h.n)}</b><div class="meta"><span class="pill ${h.p>=50?'h':''}">${lvl} · ${+h.p}</span>${s?`<span class="fl">${ic('flame','i')}${s} day${s>1?'s':''}</span>`:''}${s>=2&&!l?'<span>+50% bonus</span>':''}${st=='checking'?'<span class="pill wait">Checking photo…</span>':st=='pending'?`<span class="pill wait">Waiting for a check · +${+l.pend}</span>`:''}</div>${st=='pending'&&l.why?`<small class="mut why">${esc(l.why)}</small>`:''}</div>${l?`<button class="alt" data-u="${esc(l.id)}">Undo</button>`:`<button data-p="${esc(h.id)}">Prove it</button>`}<button class="ghost" data-x="${esc(h.id)}" aria-label="Delete quest">${ic('x')}</button></div>`}).join('')||'<div class="empty">No quests yet. Add your first one.</div>';
+  return `<div class="q ${l&&!st?'done':''}">${l&&okImg(l.img)?`<img class="th" src="${l.img}" alt="">`:`<div class="th">${ic('cam')}</div>`}<div class="t"><b>${esc(h.n)}</b><div class="meta"><span class="pill ${h.p>=50?'h':''}">${lvl} · ${+h.p}</span>${s?`<span class="fl">${ic('flame','i')}${s} day${s>1?'s':''}</span>`:''}${s>=2&&!l?'<span>+50% bonus</span>':''}${st=='checking'?'<span class="pill wait">Checking photo…</span>':st=='pending'?`<span class="pill wait">Waiting for a check · +${+l.pend}</span>`:''}</div>${st=='pending'&&l.why?`<small class="mut why">${esc(l.why)}</small>`:''}${st=='pending'&&l.ai?`<small class="mut why">Photo checker: ${esc(l.ai)}</small>`:''}</div>${st=='pending'?`<button data-rc="${esc(l.id)}">Check again</button>`:''}${l?`<button class="alt" data-u="${esc(l.id)}">Undo</button>`:`<button data-p="${esc(h.id)}">Prove it</button>`}<button class="ghost" data-x="${esc(h.id)}" aria-label="Delete quest">${ic('x')}</button></div>`}).join('')||'<div class="empty">No quests yet. Add your first one.</div>';
  // focus
  const fl=S.log.filter(l=>l.h=='focus'&&l.d==td);$('fs').textContent=fl.length;$('fm').textContent=fl.reduce((a,l)=>a+(+l.g||0),0);
  // progress
@@ -240,7 +240,11 @@ if(auth)onAuthStateChanged(auth,u=>{unsubs.forEach(x=>x());unsubs=[];live=false;
  route()});
 else{setSync('Saved on this device');renderAuth()}
 let pending=null;
-$('list').onclick=e=>{const b=e.target.closest('button');if(!b)return;const{p,x,u}=b.dataset;
+$('list').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const{p,x,u,rc}=b.dataset;
+ if(rc){const l=S.log.find(l=>l.id==rc);if(!l||b.disabled)return;b.disabled=true;b.textContent='Checking…';
+  try{const v=await aiCheck(l.n,l.img.split(',')[1]);if(v.verdict=='pass')approve(l,v.reason);else if(v.verdict=='fail'){del('log',l.id);vdCtx={h:S.habits.find(h=>h.id==l.h)};vd('Proof not accepted',v.reason,l.img,[['retake','Take a new photo'],['ok','OK','alt']])}else{put('log',{...l,ai:'unsure: '+v.reason});vd('Still not sure',v.reason+' A groupmate can still verify it, or tap Undo and take a clearer photo.',l.img,[['ok','OK']])}}
+  catch(err){const m=String(err&&(err.code||err.message)||err).slice(0,200);put('log',{...l,ai:'error: '+m});vd('Photo checker error',m,'',[['ok','OK']])}
+  finally{render()}return}
  if(p){pending=p;$('file').value='';$('file').click()}
  if(u){const l=S.log.find(l=>l.id==u);del('log',u);if(l)toast('Undone · −'+l.g)}
  if(x){const h=S.habits.find(h=>h.id==x);if(b.dataset.sure){del('habits',x);toast('Deleted '+(h?h.n:''))}else{b.dataset.sure=1;b.style.color='var(--coral)';b.setAttribute('aria-label','Tap again to delete');toast('Tap ✕ again to delete');setTimeout(()=>{delete b.dataset.sure;b.style.color=''},2500)}}};
@@ -282,7 +286,7 @@ let checking=false;
 async function checkPending(){if(checking)return;checking=true;try{for(const l of S.log.filter(l=>l.st=='pending'||l.st=='checking')){
  if(l.vp&&live){for(const ref of l.vp){try{const[gid,pid]=ref.split('/');const s=await getDoc(doc(db,'groups',gid,'posts',pid));if(s.exists()&&(s.data().ok||[]).some(u=>u!=me.uid)){approve(l,'group');break}}catch(e){}}continue}
  if(!l.vp&&navigator.onLine&&okImg(l.img)){try{const v=await aiCheck(l.n,l.img.split(',')[1]);if(v.verdict=='pass')approve(l,v.reason);
-  else if(v.verdict=='fail'){del('log',l.id);vdCtx=null;vd('Proof not accepted',v.reason,l.img,[['ok','OK']])}else askGroups({...l,why:v.reason})}catch(e){put('log',{...l,st:'pending',why:'Photo checker unavailable ('+String(e&&(e.code||e.message)||e).slice(0,90)+'). Retrying soon.'})}}}}finally{checking=false}}
+  else if(v.verdict=='fail'){del('log',l.id);vdCtx=null;vd('Proof not accepted',v.reason,l.img,[['ok','OK']])}else askGroups({...l,ai:'unsure: '+v.reason})}catch(e){put('log',{...l,st:'pending',why:'Photo checker unavailable ('+String(e&&(e.code||e.message)||e).slice(0,90)+'). Retrying soon.'})}}}}finally{checking=false}}
 addEventListener('online',()=>setTimeout(checkPending,1000));setInterval(()=>{if(S.log.some(l=>l.st))checkPending()},60000);
 $('file').onchange=e=>{const f=e.target.files[0];if(!f||!pending)return;const h=S.habits.find(h=>h.id==pending);if(!h)return;const img=new Image();
  img.onerror=()=>toast('That file isn\'t a photo');
@@ -295,10 +299,10 @@ $('file').onchange=e=>{const f=e.target.files[0];if(!f||!pending)return;const h=
   vdCtx.entry=entry;
   if(!fb){const c={...entry,g:gain};delete c.pend;put('log',c);toast('+'+gain+' points');return}
   put('log',{...entry,st:'checking'});
-  let v;try{v=await aiCheck(h.n,big.split(',')[1])}catch(err){console.warn('AI check failed',err);askGroups({...entry,why:navigator.onLine?'Photo checker unavailable ('+String(err&&(err.code||err.message)||err).slice(0,90)+'). Retrying soon.':'You\'re offline. We\'ll check your photo when you\'re back online.'});return}
+  let v;try{v=await aiCheck(h.n,big.split(',')[1])}catch(err){console.warn('AI check failed',err);askGroups({...entry,ai:'error: '+String(err&&(err.code||err.message)||err).slice(0,120),why:navigator.onLine?'Photo checker unavailable ('+String(err&&(err.code||err.message)||err).slice(0,90)+'). Retrying soon.':'You\'re offline. We\'ll check your photo when you\'re back online.'});return}
   if(v.verdict=='pass'){const old=Math.floor(pts()/200);const c={...entry,g:gain,why:v.reason};delete c.pend;put('log',c);shareProof(h,im);toast((Math.floor(pts()/200)>old?'Level up! ':'Verified! ')+'+'+gain+' points')}
   else if(v.verdict=='fail'){del('log',entry.id);vd('Proof not accepted',v.reason,im,[['retake','Take a new photo']].concat(live&&myGroups.length?[['ask','Ask my group to check','alt']]:[]).concat([['ok','Cancel','ghost']]))}
-  else askGroups({...entry,why:v.reason})};
+  else askGroups({...entry,ai:'unsure: '+v.reason})};
  img.src=URL.createObjectURL(f)};
 $('add').onsubmit=e=>{e.preventDefault();const n=$('nm').value.trim();if(!n)return;put('habits',{id:Date.now()+'',n,p:+$('pv').value,c:Date.now()});$('nm').value='';toast('Quest added')};
 const spend=(h,n,c,extra)=>{if(bal()<c){toast('Not enough points');return false}put('log',Object.assign({id:Date.now()+'',h,n,d:today(),img:'',g:-c,t:Date.now()},extra||{}));return true};
@@ -360,7 +364,7 @@ $('sdel').onclick=async e=>{const b=e.currentTarget;if(!me||!confirm2(b,'delacct
   await deleteUser(auth.currentUser);
   try{localStorage.removeItem(K)}catch(err){}toast('Your account and data were deleted');setTimeout(()=>location.reload(),1500)}
  catch(err){b.disabled=false;b.textContent='Delete my account';toast(err.code=='auth/requires-recent-login'?'For safety, sign out and back in, then try again.':'Couldn\'t finish deleting. Try again.')}};
-$('sver').textContent='Version 1.5 · '+(standalone?'installed app':'web');
+$('sver').textContent='Version 1.6 · '+(standalone?'installed app':'web');
 // install page
 document.body.classList.toggle('inapp',standalone);
 const ua=navigator.userAgent,os=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)?'ios':/Android/.test(ua)?'android':'pc';

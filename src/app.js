@@ -243,7 +243,7 @@ let pending=null;
 $('list').onclick=async e=>{const b=e.target.closest('button');if(!b)return;const{p,x,u,rc}=b.dataset;
  if(rc){const l=S.log.find(l=>l.id==rc);if(!l||b.disabled)return;b.disabled=true;b.textContent='Checking…';
   try{const v=await aiCheck(l.n,l.img.split(',')[1]);if(v.verdict=='pass')approve(l,v.reason);else if(v.verdict=='fail'){del('log',l.id);vdCtx={h:S.habits.find(h=>h.id==l.h)};vd('Proof not accepted',v.reason,l.img,[['retake','Take a new photo'],['ok','OK','alt']])}else{put('log',{...l,ai:'unsure: '+v.reason});vd('Still not sure',v.reason+' A groupmate can still verify it, or tap Undo and take a clearer photo.',l.img,[['ok','OK']])}}
-  catch(err){const m=String(err&&(err.code||err.message)||err).slice(0,200);put('log',{...l,ai:'error: '+m});vd('Photo checker error',m,'',[['ok','OK']])}
+  catch(err){const m=String(err&&(err.message||err.code)||err).replace(/^.*?\(fetch-error\)\s*/,'').slice(0,200);put('log',{...l,ai:'error: '+m});vd('Photo checker error',m,'',[['ok','OK']])}
   finally{render()}return}
  if(p){pending=p;$('file').value='';$('file').click()}
  if(u){const l=S.log.find(l=>l.id==u);del('log',u);if(l)toast('Undone · −'+l.g)}
@@ -286,7 +286,7 @@ let checking=false;
 async function checkPending(){if(checking)return;checking=true;try{for(const l of S.log.filter(l=>l.st=='pending'||l.st=='checking')){
  if(l.vp&&live){for(const ref of l.vp){try{const[gid,pid]=ref.split('/');const s=await getDoc(doc(db,'groups',gid,'posts',pid));if(s.exists()&&(s.data().ok||[]).some(u=>u!=me.uid)){approve(l,'group');break}}catch(e){}}continue}
  if(!l.vp&&navigator.onLine&&okImg(l.img)){try{const v=await aiCheck(l.n,l.img.split(',')[1]);if(v.verdict=='pass')approve(l,v.reason);
-  else if(v.verdict=='fail'){del('log',l.id);vdCtx=null;vd('Proof not accepted',v.reason,l.img,[['ok','OK']])}else askGroups({...l,ai:'unsure: '+v.reason})}catch(e){put('log',{...l,st:'pending',why:'Photo checker unavailable ('+String(e&&(e.code||e.message)||e).slice(0,90)+'). Retrying soon.'})}}}}finally{checking=false}}
+  else if(v.verdict=='fail'){del('log',l.id);vdCtx=null;vd('Proof not accepted',v.reason,l.img,[['ok','OK']])}else askGroups({...l,ai:'unsure: '+v.reason})}catch(e){put('log',{...l,st:'pending',why:'Photo checker unavailable ('+String(e&&(e.message||e.code)||e).replace(/^.*?\(fetch-error\)\s*/,'').slice(0,90)+'). Retrying soon.'})}}}}finally{checking=false}}
 addEventListener('online',()=>setTimeout(checkPending,1000));setInterval(()=>{if(S.log.some(l=>l.st))checkPending()},60000);
 $('file').onchange=e=>{const f=e.target.files[0];if(!f||!pending)return;const h=S.habits.find(h=>h.id==pending);if(!h)return;const img=new Image();
  img.onerror=()=>toast('That file isn\'t a photo');
@@ -299,7 +299,7 @@ $('file').onchange=e=>{const f=e.target.files[0];if(!f||!pending)return;const h=
   vdCtx.entry=entry;
   if(!fb){const c={...entry,g:gain};delete c.pend;put('log',c);toast('+'+gain+' points');return}
   put('log',{...entry,st:'checking'});
-  let v;try{v=await aiCheck(h.n,big.split(',')[1])}catch(err){console.warn('AI check failed',err);askGroups({...entry,ai:'error: '+String(err&&(err.code||err.message)||err).slice(0,120),why:navigator.onLine?'Photo checker unavailable ('+String(err&&(err.code||err.message)||err).slice(0,90)+'). Retrying soon.':'You\'re offline. We\'ll check your photo when you\'re back online.'});return}
+  let v;try{v=await aiCheck(h.n,big.split(',')[1])}catch(err){console.warn('AI check failed',err);askGroups({...entry,ai:'error: '+String(err&&(err.message||err.code)||err).replace(/^.*?\(fetch-error\)\s*/,'').slice(0,120),why:navigator.onLine?'Photo checker unavailable ('+String(err&&(err.message||err.code)||err).replace(/^.*?\(fetch-error\)\s*/,'').slice(0,90)+'). Retrying soon.':'You\'re offline. We\'ll check your photo when you\'re back online.'});return}
   if(v.verdict=='pass'){const old=Math.floor(pts()/200);const c={...entry,g:gain,why:v.reason};delete c.pend;put('log',c);shareProof(h,im);toast((Math.floor(pts()/200)>old?'Level up! ':'Verified! ')+'+'+gain+' points')}
   else if(v.verdict=='fail'){del('log',entry.id);vd('Proof not accepted',v.reason,im,[['retake','Take a new photo']].concat(live&&myGroups.length?[['ask','Ask my group to check','alt']]:[]).concat([['ok','Cancel','ghost']]))}
   else askGroups({...entry,ai:'unsure: '+v.reason})};
@@ -364,7 +364,7 @@ $('sdel').onclick=async e=>{const b=e.currentTarget;if(!me||!confirm2(b,'delacct
   await deleteUser(auth.currentUser);
   try{localStorage.removeItem(K)}catch(err){}toast('Your account and data were deleted');setTimeout(()=>location.reload(),1500)}
  catch(err){b.disabled=false;b.textContent='Delete my account';toast(err.code=='auth/requires-recent-login'?'For safety, sign out and back in, then try again.':'Couldn\'t finish deleting. Try again.')}};
-$('sver').textContent='Version 1.6 · '+(standalone?'installed app':'web');
+$('sver').textContent='Version 1.7 · '+(standalone?'installed app':'web');
 // install page
 document.body.classList.toggle('inapp',standalone);
 const ua=navigator.userAgent,os=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)?'ios':/Android/.test(ua)?'android':'pc';

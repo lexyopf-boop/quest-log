@@ -244,7 +244,7 @@ $('list').onclick=async e=>{const b=e.target.closest('button');if(!b)return;cons
  if(rc){const l=S.log.find(l=>l.id==rc);if(!l||b.disabled)return;b.disabled=true;b.textContent='Checking…';
   try{const v=await aiCheck(l.n,l.img.split(',')[1]);if(v.verdict=='pass')approve(l,v.reason);else if(v.verdict=='fail'){del('log',l.id);vdCtx={h:S.habits.find(h=>h.id==l.h)};vd('Proof not accepted',v.reason,l.img,[['retake','Take a new photo'],['ok','OK','alt']])}else{put('log',{...l,ai:'unsure: '+v.reason});vd('Still not sure',v.reason+' A groupmate can still verify it, or tap Undo and take a clearer photo.',l.img,[['ok','OK']])}}
   catch(err){let ac='';if(appCheck){try{await getACToken(appCheck,true);ac=' | App Check token: OK'}catch(e2){ac=' | App Check: '+String(e2&&(e2.message||e2.code)||e2).slice(0,220)}}else ac=' | App Check: not set up in app';
-  const m=String(err&&(err.message||err.code)||err).replace(/^.*?\(fetch-error\)\s*/,'').slice(0,200);put('log',{...l,ai:'error: '+m});vd('Photo checker error',m+ac+' | '+(window.RECAPTCHA_V3?'v3':'Fraud Defense')+' key …'+String(window.RECAPTCHA_SITE_KEY).slice(-6)+' | v2.1','',[['ok','OK']])}
+  const m=String(err&&(err.message||err.code)||err).replace(/^.*?\(fetch-error\)\s*/,'').slice(0,200);put('log',{...l,ai:'error: '+m});vd('Photo checker error',m+ac+' | '+(window.RECAPTCHA_V3?'v3':'Fraud Defense')+' key …'+String(window.RECAPTCHA_SITE_KEY).slice(-6)+' | v2.2','',[['ok','OK']])}
   finally{render()}return}
  if(p){pending=p;$('file').value='';$('file').click()}
  if(u){const l=S.log.find(l=>l.id==u);del('log',u);if(l)toast('Undone · −'+l.g)}
@@ -365,7 +365,7 @@ $('sdel').onclick=async e=>{const b=e.currentTarget;if(!me||!confirm2(b,'delacct
   await deleteUser(auth.currentUser);
   try{localStorage.removeItem(K)}catch(err){}toast('Your account and data were deleted');setTimeout(()=>location.reload(),1500)}
  catch(err){b.disabled=false;b.textContent='Delete my account';toast(err.code=='auth/requires-recent-login'?'For safety, sign out and back in, then try again.':'Couldn\'t finish deleting. Try again.')}};
-$('sver').textContent='Version 2.1 · '+(standalone?'installed app':'web');
+$('sver').textContent='Version 2.2 · '+(standalone?'installed app':'web');
 // install page
 document.body.classList.toggle('inapp',standalone);
 const ua=navigator.userAgent,os=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)?'ios':/Android/.test(ua)?'android':'pc';

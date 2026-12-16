@@ -13,5 +13,4 @@ window.QUEST_AI_MODEL = "gemini-3.5-flash-lite";
 
 // App Check site key (Fraud Defense / reCAPTCHA Enterprise). Public and safe to publish.
 // If App Check is registered with classic reCAPTCHA v3 instead, also set: window.RECAPTCHA_V3 = true;
-window.RECAPTCHA_SITE_KEY = "6LcVHEkuAAAAANSuDPkffjd8AW9fQhTVVp0W9dmM";
-window.RECAPTCHA_V3 = true; // classic reCAPTCHA v3 key
+window.RECAPTCHA_SITE_KEY = "6Lcf80guAAAAALhhl5dHNjOHTMxaMQ7lGqh_wLKj";

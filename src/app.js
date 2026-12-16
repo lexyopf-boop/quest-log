@@ -6,11 +6,13 @@ const I={today:'<path d="M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2
 const ic=(k,c='i')=>`<svg class="${c}" viewBox="0 0 24 24" aria-hidden="true">${I[k]}</svg>`;
 I.groups='<circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-6 7-6s7 2.5 7 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2.5.6 4 2.8 4 6"/>';
 I.heart='<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>';
-const V=[['today','Today',1],['focus','Focus',1],['groups','Groups',1],['shop','Shop',1],['progress','Progress',1],['proof','Proof wall',0],['badges','Badges',0]];
+I.install='<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>';
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const V=[['today','Today',1],['focus','Focus',1],['groups','Groups',1],['shop','Shop',1],['progress','Progress',1],['proof','Proof wall',0],['badges','Badges',0]].concat(standalone?[]:[['install','Get app',1]]);
 const navA=([k,n])=>`<a href="#${k}" data-v="${k}" aria-label="${n}">${ic(k)}<span>${n}</span></a>`;
 $('tabs').innerHTML=V.map(navA).join('');$('bot').innerHTML=V.filter(x=>x[2]).map(navA).join('');
 let onRoute=()=>{};
-const route=()=>{const h=location.hash.slice(1),grp=h.startsWith('group-'),v=V.some(x=>x[0]==h)||h=='profile'||h=='install'?h:grp?'group':'today';
+const route=()=>{const h=location.hash.slice(1),grp=h.startsWith('group-'),v=V.some(x=>x[0]==h)||h=='profile'?h:grp?'group':'today';
  document.body.classList.toggle('noh',v=='profile'||v=='group'||v=='install');document.querySelectorAll('.view').forEach(e=>e.classList.toggle('on',e.id=='v-'+v));
  document.querySelectorAll('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v==v||(grp&&a.dataset.v=='groups')));onRoute(v,grp?h.slice(6):null)};
 addEventListener('hashchange',()=>{route();scrollTo(0,0)});
@@ -265,7 +267,7 @@ $('go').onclick=()=>{if(tick){clearInterval(tick);tick=null;$('go').textContent=
   if(!left){clearInterval(tick);tick=null;const g=Math.round(len/60);put('log',{id:Date.now()+'',h:'focus',n:'Focus session',d:today(),img:'',g,t:Date.now()});toast('Focus done! +'+g+' points');left=len;$('go').textContent='Start';$('fstate').textContent='Done';draw()}},250)};
 $('rs').onclick=()=>{clearInterval(tick);tick=null;left=len;$('go').textContent='Start';$('fstate').textContent='Ready';draw()};
 // install page
-const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+document.body.classList.toggle('inapp',standalone);
 const ua=navigator.userAgent,os=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)?'ios':/Android/.test(ua)?'android':'pc';
 const showOS=o=>{document.querySelectorAll('#iseg button').forEach(b=>b.classList.toggle('on',b.dataset.os==o));['ios','android','pc'].forEach(k=>document.querySelector('[data-'+k+']').hidden=k!=o)};
 showOS(os);$('iseg').onclick=e=>{const b=e.target.closest('button');if(b)showOS(b.dataset.os)};

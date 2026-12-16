@@ -16,6 +16,12 @@ service cloud.firestore {
         && request.resource.data.name.size() <= 60;
     }
 
+    // Reports of group posts. Anyone signed in can file one; only the owner reads them in the Firebase console.
+    match /reports/{rid} {
+      allow create: if signedIn() && request.resource.data.by == request.auth.uid
+        && request.resource.data.text is string && request.resource.data.text.size() <= 300;
+    }
+
     match /groups/{gid} {
       function g() { return resource.data; }
       function me() { return [request.auth.uid].toSet(); }

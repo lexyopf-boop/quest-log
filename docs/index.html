@@ -156,6 +156,23 @@ textarea{font:inherit;font-size:16px;border:1.5px solid var(--line);border-radiu
 .inapp .dl{display:none}
 @media(max-width:560px){.dl{width:100%}}
 nav a[data-v=install]{color:var(--coral)!important;font-weight:700}nav.tabs a[data-v=install]{background:var(--coral);color:#fff!important}
+.gear{background:rgba(255,255,255,.14)!important}.gear svg{width:20px;height:20px}
+.sgrid{display:grid;gap:20px;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));align-items:start}
+.sgrid h3{margin-bottom:6px}
+.srow,.tg{display:flex;gap:14px;align-items:center;justify-content:space-between;padding:12px 0;border-top:1px solid var(--line);flex-wrap:wrap}
+.srow.col{display:grid}.srow b,.tg b{display:block;font-weight:500}.srow small,.tg small{display:block;font-size:13px}
+.srow>span,.tg>span{flex:1 1 180px}
+.tg{cursor:pointer}.tg input{position:absolute;opacity:0;width:1px;height:1px}
+.tg i{width:50px;height:30px;border-radius:99px;background:var(--line);position:relative;flex:none;transition:background .2s}
+.tg i::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
+.tg input:checked+i{background:var(--blue)}.tg input:checked+i::after{transform:translateX(20px)}
+.tg input:focus-visible+i{outline:3px solid var(--coral);outline-offset:2px}.tg input:disabled+i{opacity:.4}
+.skins{display:flex;flex-wrap:wrap;gap:8px}.skins button{background:var(--soft);color:var(--ink);font-weight:500;gap:8px;padding:0 12px 0 6px}
+.skins button.on{outline:2px solid var(--blue)}.skins .sw{width:30px;height:30px;border-radius:8px}
+.danger{color:var(--coral)!important}.sauth .card{border:0;padding:0;background:none}
+.links{display:grid}.links a{padding:12px 0;border-top:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:500}.links a::after{content:" ›";color:var(--mut)}
+.legal{font-size:12px;margin:4px 0 0}.legal a{color:inherit}
+.rep{font-size:13px;font-weight:500;min-height:36px}
 .toast{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:var(--ink);color:var(--bg);font-weight:700;padding:12px 20px;border-radius:14px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:9}
 .toast.on{opacity:1}
 .note{color:var(--mut);font-size:13px;margin:14px 0 0}
@@ -164,7 +181,7 @@ nav a[data-v=install]{color:var(--coral)!important;font-weight:700}nav.tabs a[da
 <header class="top"><div class="w">
 <div class="logo"><svg viewBox="0 0 512 512" width="34" height="34" aria-hidden="true"><g transform="translate(-12 14)"><circle cx="236" cy="240" r="116" fill="none" stroke="#fff" stroke-width="56"/><path d="M226 262l64 64 124-156" fill="none" stroke="var(--blue)" stroke-width="104" stroke-linecap="round" stroke-linejoin="round"/><path d="M226 262l64 64 124-156" fill="none" stroke="var(--coral)" stroke-width="56" stroke-linecap="round" stroke-linejoin="round"/></g></svg>Quest log</div>
 <nav class="tabs" id="tabs"></nav>
-<div class="chip sy" id="sync">Saved on this device</div><a class="av" id="tav" href="#profile" aria-label="Your profile"></a>
+<div class="chip sy" id="sync">Saved on this device</div><a class="av gear" href="#settings" aria-label="Settings"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a><a class="av" id="tav" href="#profile" aria-label="Your profile"></a>
 </div></header>
 <section class="hero"><div class="w">
 <div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="rgba(255,255,255,.2)" stroke-width="9"/><circle id="lvring" cx="50" cy="50" r="44" fill="none" stroke="#ff5a4e" stroke-width="9" stroke-linecap="round" stroke-dasharray="276.5" stroke-dashoffset="276.5" style="transition:stroke-dashoffset .5s"/></svg><b><span><small>Level</small><span id="lv">1</span></span></b></div>
@@ -214,12 +231,11 @@ nav a[data-v=install]{color:var(--coral)!important;font-weight:700}nav.tabs a[da
 <h3>Edit profile</h3>
 <label>Name<input id="fn" maxlength="40" placeholder="Your name"></label>
 <label>Bio<textarea id="fb" maxlength="280" placeholder="What are you working toward?"></textarea></label>
-<label class="chk"><input type="checkbox" id="fs2"> Share my proof photos with my groups</label>
 <div class="row"><button type="button" class="alt" id="bav">Change profile picture</button><button type="button" class="alt" id="bbn">Change banner</button><button type="button" class="ghost" id="bclr">Remove pictures</button></div>
 <div class="row"><button>Save</button><button type="button" class="alt" id="pcancel">Cancel</button></div>
 </form>
 <div class="stats" id="pstats" style="margin-top:24px"></div>
-<div class="card"><div class="hd"><h3>Badges earned</h3><div class="row"><a href="#install" class="mut">Install app</a><a href="#badges" class="mut">All badges</a><a href="#proof" class="mut">Proof wall</a></div></div><div class="mini" id="pbad"></div></div>
+<div class="card"><div class="hd"><h3>Badges earned</h3><div class="row"><a href="#settings" class="mut">Settings</a><a href="#install" class="mut">Install app</a><a href="#badges" class="mut">All badges</a><a href="#proof" class="mut">Proof wall</a></div></div><div class="mini" id="pbad"></div></div>
 <div class="authslot" style="margin-top:20px"></div>
 </div>
 <div class="view" id="v-groups">
@@ -244,6 +260,27 @@ nav a[data-v=install]{color:var(--coral)!important;font-weight:700}nav.tabs a[da
 <div class="card"><h3 style="margin-bottom:8px">Not working?</h3><p class="mut" style="margin:0">On iPhone, make sure you're in Safari and not in a private tab. If “Add to Home Screen” is missing, scroll the share menu down and tap “Edit Actions”. On Android, update Chrome and reload the page.</p></div></div></div>
 <h3 class="sec">Why install it</h3><div class="why"><div><b>One tap away</b><span class="mut">Its own icon, no browser bars.</span></div><div><b>Works offline</b><span class="mut">Prove quests anywhere. It syncs when you're back online.</span></div><div><b>Camera ready</b><span class="mut">Snap proof straight from the app.</span></div><div><b>Always up to date</b><span class="mut">New features arrive automatically.</span></div></div>
 </div>
+<div class="view" id="v-settings">
+<div class="hd"><h2>Settings</h2></div>
+<div class="sgrid">
+<section class="card"><h3>Appearance</h3>
+<div class="srow"><span><b>Mode</b></span><div class="seg" id="smode" style="margin:0"><button data-mode="light">Light</button><button data-mode="dark">Dark</button><button data-mode="system">Automatic</button></div></div>
+<div class="srow col"><span><b>Colour theme</b><small class="mut">Unlock more in the <a href="#shop">Shop</a>.</small></span><div class="skins" id="sskin"></div></div></section>
+<section class="card"><h3>Focus timer</h3>
+<div class="srow"><span><b>Default length</b></span><select id="sfocus" style="width:auto"><option value="5">5 min</option><option value="15">15 min</option><option value="25">25 min</option><option value="50">50 min</option></select></div>
+<label class="tg"><span><b>Sound when finished</b><small class="mut" id="ssoundh">A short chime.</small></span><input type="checkbox" id="ssound"><i></i></label><label class="tg"><span><b>Vibrate when finished</b><small class="mut" id="svibh">On phones that support it.</small></span><input type="checkbox" id="svib"><i></i></label></section>
+<section class="card"><h3>Privacy</h3><label class="tg"><span><b>Share proof photos with my groups</b><small class="mut" id="sshareh"></small></span><input type="checkbox" id="sshare"><i></i></label>
+<p class="mut" style="margin:10px 0 0;font-size:14px">Your quests, points and photos are private unless you share them. Read the <a href="privacy.html">Privacy Policy</a>.</p></section>
+<section class="card"><div class="authslot sauth"></div><button class="ghost danger" id="sdel" hidden>Delete my account</button></section>
+<section class="card"><h3>Your data</h3>
+<div class="srow"><span><b>Download a backup</b><small class="mut">All your quests, history and rewards as a file.</small></span><button class="alt" id="sexp">Download</button></div>
+<div class="srow"><span><b>Restore from backup</b><small class="mut">Adds the items from a backup file.</small></span><button class="alt" id="simp">Restore</button></div>
+<div class="srow"><span><b>Reset progress</b><small class="mut">Clears points, history and photos. Keeps quests and rewards.</small></span><button class="ghost danger" id="sreset">Reset</button></div>
+<input type="file" id="simpf" accept="application/json,.json" hidden></section>
+<section class="card"><h3>About</h3>
+<nav class="links"><a href="terms.html">Terms of Use</a><a href="privacy.html">Privacy Policy</a><a href="guidelines.html">Community Guidelines</a><a href="#install">Install the app</a><a href="https://github.com/lexyopf-boop/quest-log/issues" target="_blank" rel="noopener">Report a problem</a></nav>
+<p class="mut" id="sver" style="margin:12px 0 0;font-size:13px"></p></section>
+</div></div>
 <div class="view" id="v-proof"><div class="hd"><h2>Proof wall</h2><span class="mut" id="pc"></span></div><div class="gal" id="gal"></div></div>
 <div class="view" id="v-badges"><div class="hd"><h2>Badges</h2><span class="mut" id="bc"></span></div><div class="bad" id="bad"></div></div>
 </main>

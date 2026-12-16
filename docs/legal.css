@@ -1,0 +1,9 @@
+:root{color-scheme:light dark;--bg:light-dark(#f5f6fb,#0b0e2e);--card:light-dark(#fff,#151a4a);--ink:light-dark(#11143a,#eef0ff);--mut:light-dark(#62668f,#a3a9de);--line:light-dark(#e4e6f3,#262d6e);--blue:#2b3cff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 Rubik,system-ui,sans-serif}
+header{background:var(--blue);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 14px}
+header div,main{max-width:760px;margin:auto}header a{color:#fff;text-decoration:none;font-weight:700;display:inline-flex;align-items:center;gap:8px;min-height:44px}
+main{padding:28px 16px 60px}h1{font-size:clamp(30px,6vw,42px);line-height:1.1;margin:0 0 6px}h2{font-size:21px;margin:34px 0 8px}
+.meta{color:var(--mut);font-size:15px;margin:0 0 24px}.sum{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 20px}
+.sum b{display:block;margin-bottom:4px}ul{padding-left:22px}li{margin:4px 0}a{color:var(--blue)}
+nav{display:flex;flex-wrap:wrap;gap:16px;margin-top:40px;padding-top:20px;border-top:1px solid var(--line);font-size:15px}
+table{border-collapse:collapse;width:100%;font-size:15px}td,th{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}

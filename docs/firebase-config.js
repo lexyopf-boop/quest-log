@@ -12,4 +12,4 @@ window.FIREBASE_CONFIG = {
 window.QUEST_AI_MODEL = "gemini-3.5-flash-lite";
 
 // App Check (reCAPTCHA v3) site key. Public and safe to publish. Paste it between the quotes.
-window.RECAPTCHA_SITE_KEY = "";
+window.RECAPTCHA_SITE_KEY = "6LcVHEkuAAAAADpUCzDVBMJnuzCgpKnjOGB23w-L";
